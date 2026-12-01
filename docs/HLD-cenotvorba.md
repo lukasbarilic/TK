@@ -59,7 +59,7 @@ Cenotvorba vypočíta cenu rezervačnej karty **po nociach** z cenníka podľa k
 
 Všetky ceny, sezóny a pravidlá sú **dáta** jednej inštalácie (HLD kap. 2.7), nič z nich nie je natvrdo v kóde. Návrh vychádza z bežnej praxe kúpeľov; body, ktoré musí potvrdiť zákazník, sú v poslednej kapitole.
 
-**Väzba na moduly.** Nový modul `pricing` (vrstvy ako v HLD kap. 2.3). Kategóriu pre cenu určuje naďalej `pricecategory` (`stay.price_category_id`), `pricing` ju len číta; kategóriu izby berie z `room.category_id` a na `room_category` sa odkazuje len cez ID. Pobyty číta cez službu modulu `accommodation`, nie z jeho `infrastructure` (`ArchitectureTest`). Zmena pobytu vyvolá prepočet udalosťou po zápise pobytu v tej istej transakcii (listener `BEFORE_COMMIT`); pri hromadnom ubytovaní skupiny prebehne jeden prepočet na kartu, nie na pobyt. `HLD-ubytovanie.md` (kap. 2.5, 4, 6.1, 8.3, 9 a `closing_rule`) sa doplní po schválení tohto návrhu (tiket C7).
+**Väzba na moduly.** Nový modul `pricing` (vrstvy ako v HLD kap. 2.3). Kategóriu pre cenu určuje naďalej `pricecategory` (`stay.price_category_id`), `pricing` ju len číta; kategóriu izby berie z `room.category_id` a na `room_category` sa odkazuje len cez ID. Pobyty číta cez službu modulu `accommodation`, nie z jeho `infrastructure` (`ArchitectureTest`). Zmena pobytu vyvolá prepočet udalosťou po zápise pobytu v tej istej transakcii (listener `BEFORE_COMMIT`); pri hromadnom ubytovaní skupiny prebehne jeden prepočet na kartu, nie na pobyt. `HLD-ubytovanie.md` (kap. 2.5, 4.6, 5.8 `closing_rule`, 6.1, 6.3, 8.1, 8.3, 9) je s týmto návrhom zosúladený (tiket C7).
 
 ## 2. Pojmy
 
