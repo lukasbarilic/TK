@@ -14,6 +14,8 @@ public class PricePackage extends BaseEntity {
   private int proceduresPerDay;
   private Integer minNights;
   private Integer maxNights;
+  private String kind;
+  private String addonType;
   private boolean active;
 
   public String getCode() {
@@ -38,6 +40,14 @@ public class PricePackage extends BaseEntity {
 
   public Integer getMaxNights() {
     return maxNights;
+  }
+
+  public String getKind() {
+    return kind;
+  }
+
+  public String getAddonType() {
+    return addonType;
   }
 
   public boolean isActive() {
