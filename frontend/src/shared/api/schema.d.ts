@@ -4,6 +4,14 @@
  */
 
 export interface paths {
+    "/api/pricing/quote": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never };
+        get?: never;
+        put?: never;
+        post: { parameters: { query?: never; header?: never; path?: never; cookie?: never }; requestBody: { content: { "application/json": components["schemas"]["QuoteCommand"] } }; responses: { 200: { headers: { [name: string]: unknown }; content: { "*/*": components["schemas"]["PriceView"] } } } };
+        delete?: never;
+        patch?: never;
+    };
     "/api/reservations/{id}/price": {
         parameters: { query?: never; header?: never; path?: never; cookie?: never };
         get: { parameters: { query?: never; header?: never; path: { id: number; }; cookie?: never }; requestBody?: never; responses: { 200: { headers: { [name: string]: unknown }; content: { "*/*": components["schemas"]["PriceView"] } } } };
@@ -961,6 +969,46 @@ export interface components {
             guestId?: number;
             /** Format: date */
             date?: string;
+        };
+        QuoteCoverage: {
+            /** Format: int64 */
+            payerId?: number;
+            /** Format: date */
+            dateFrom?: string;
+            /** Format: date */
+            dateTo?: string;
+        };
+        QuoteGuest: {
+            /** Format: date */
+            birthDate?: string;
+            coverage?: components["schemas"]["QuoteCoverage"];
+        };
+        QuotePackage: {
+            /** Format: int32 */
+            guestIndex?: number;
+            /** Format: int64 */
+            packageId: number;
+            /** Format: date */
+            dateFrom?: string;
+            /** Format: date */
+            dateTo?: string;
+        };
+        QuoteCommand: {
+            /** Format: int64 */
+            receptionId: number;
+            /** Format: int64 */
+            categoryId: number;
+            /** Format: date */
+            dateFrom: string;
+            /** Format: date */
+            dateTo: string;
+            /** Format: int64 */
+            payerId?: number;
+            guests: components["schemas"]["QuoteGuest"][];
+            packages?: components["schemas"]["QuotePackage"][];
+            promoCode?: string;
+            earlyCheckIn?: boolean;
+            lateCheckOut?: boolean;
         };
         PriceView: {
             /** Format: int64 */

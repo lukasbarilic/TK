@@ -623,7 +623,25 @@
       "childrenMin": "Počet detí nemôže byť záporný.",
       "doctor": "Zadajte číselné ID lekára.",
       "noteLong": "Poznámka môže mať najviac 2000 znakov.",
-      "departureAfterArrival": "Odchod musí byť neskôr ako príchod."
+      "departureAfterArrival": "Odchod musí byť neskôr ako príchod.",
+      "adultRequired": "Karta musí mať aspoň jedného dospelého hosťa.",
+      "insurerRequired": "Vyberte poisťovňu.",
+      "coverageAfterFrom": "Koniec obdobia musí byť po jeho začiatku.",
+      "approvalLong": "Číslo potvrdenia môže mať najviac 50 znakov.",
+      "patientInvalid": "Označený pacient nie je medzi hosťami."
+    },
+    "patient": "Pacient",
+    "coverage": {
+      "title": "Krytie pacienta",
+      "insurer": "Poisťovňa",
+      "approvalNo": "Číslo potvrdenia (voliteľné)",
+      "from": "Obdobie z potvrdenia od",
+      "to": "Obdobie z potvrdenia do"
+    },
+    "quote": {
+      "title": "Ponuka ceny",
+      "incomplete": "Cena sa zobrazí po vyplnení termínu, kategórie a hostí.",
+      "provisional": "Predbežná ponuka; po uložení sa cena karty vypočíta rovnako."
     }
   },
   "price": {
