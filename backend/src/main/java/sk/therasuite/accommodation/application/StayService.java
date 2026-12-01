@@ -40,6 +40,7 @@ import sk.therasuite.shared.AuditedRead;
 import sk.therasuite.shared.AuditedReadResult;
 import sk.therasuite.shared.DataScope;
 import sk.therasuite.shared.application.ApiException;
+import sk.therasuite.shared.application.ReservationChanged;
 
 /** Pobyty rezervačnej karty: zobrazenie, ubytovanie (UC1, UC2, UC4) a zrušenie budúceho pobytu. */
 @Service
@@ -156,6 +157,7 @@ public class StayService {
       }
       throw e;
     }
+    events.publishEvent(new ReservationChanged(reservationId));
     events.publishEvent(
         new LiveEvent.PlanChanged(
             bed.receptionId(),
@@ -218,8 +220,10 @@ public class StayService {
           OccupancyCode.PAST_CHANGE.name(),
           "Zrušiť možno len pobyt, ktorý začína v obchodný deň alebo neskôr.");
     }
+    long reservationOfDeleted = stays.findById(stayId).orElseThrow().getReservationId();
     stays.deleteById(stayId);
     stays.flush();
+    events.publishEvent(new ReservationChanged(reservationOfDeleted));
     events.publishEvent(
         new LiveEvent.PlanChanged(
             ref.receptionId(),

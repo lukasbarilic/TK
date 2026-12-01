@@ -11,6 +11,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,6 +38,7 @@ import sk.therasuite.shared.AuditedRead;
 import sk.therasuite.shared.AuditedReadResult;
 import sk.therasuite.shared.DataScope;
 import sk.therasuite.shared.application.ApiException;
+import sk.therasuite.shared.application.ReservationChanged;
 
 /**
  * Rezervačné karty: vyhľadávanie, detail, založenie a úprava (oprávnenia kontroluje controller).
@@ -149,18 +151,21 @@ public class ReservationService {
   private final ClientRepository clients;
   private final ReservationQueries queries;
   private final ReservationStayGateway stays;
+  private final ApplicationEventPublisher events;
 
   public ReservationService(
       ReservationRepository reservations,
       ReservationGuestRepository guests,
       ClientRepository clients,
       ReservationQueries queries,
-      ReservationStayGateway stays) {
+      ReservationStayGateway stays,
+      ApplicationEventPublisher events) {
     this.reservations = reservations;
     this.guests = guests;
     this.clients = clients;
     this.queries = queries;
     this.stays = stays;
+    this.events = events;
   }
 
   @AuditedRead(operation = "RESERVATION_VIEW", scope = DataScope.NAME)
@@ -262,6 +267,7 @@ public class ReservationService {
       guests.save(new ReservationGuest(reservation.getId(), client.getId(), i == 0));
     }
     guests.flush();
+    events.publishEvent(new ReservationChanged(reservation.getId()));
     return detail(reservation);
   }
 
@@ -313,6 +319,7 @@ public class ReservationService {
       r.setNoteInPlan(cmd.noteInPlan());
     }
     Reservation saved = reservations.saveAndFlush(r);
+    events.publishEvent(new ReservationChanged(id));
     if (planNoteChanged || exclusiveChanged) {
       stays.publishPlanChanged(stays.snapshot(id));
     }

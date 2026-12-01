@@ -47,6 +47,7 @@ import sk.therasuite.reservation.application.ReservationService;
 import sk.therasuite.reservation.application.ReservationService.UpdateCommand;
 import sk.therasuite.shared.AuditedOperation;
 import sk.therasuite.shared.application.ApiException;
+import sk.therasuite.shared.application.ReservationChanged;
 
 /**
  * Zmeny existujúcich pobytov (HLD kap. 5.3, 5.4): sťahovanie celého pobytu alebo jeho časti (UC8,
@@ -488,6 +489,10 @@ public class StayMoveService {
       from = min(from, min(op.stay().dateFrom(), op.period().from()));
       to = max(to, max(op.stay().dateTo(), op.period().to()));
     }
+    ops.stream()
+        .map(op -> op.stay().reservationId())
+        .distinct()
+        .forEach(id -> events.publishEvent(new ReservationChanged(id)));
     Long auditEventId = AuditService.currentEventId();
     for (Map.Entry<Long, Set<Long>> e : roomsByReception.entrySet()) {
       events.publishEvent(

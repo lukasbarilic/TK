@@ -43,6 +43,15 @@ class BusinessDayReportIntegrationTest {
   @org.junit.jupiter.api.AfterEach
   void cleanCards() {
     created.forEach(id -> {
+      jdbc.update(
+          "delete from reservation_price_day where reservation_price_id in"
+              + " (select id from reservation_price where reservation_id = ?)",
+          id);
+      jdbc.update(
+          "delete from reservation_price_line where reservation_price_id in"
+              + " (select id from reservation_price where reservation_id = ?)",
+          id);
+      jdbc.update("delete from reservation_price where reservation_id = ?", id);
       jdbc.update("delete from stay where reservation_id = ?", id);
       jdbc.update("delete from reservation where id = ?", id);
     });

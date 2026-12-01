@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,6 +18,7 @@ import sk.therasuite.reservation.infrastructure.Reservation;
 import sk.therasuite.reservation.infrastructure.ReservationRepository;
 import sk.therasuite.shared.AuditedOperation;
 import sk.therasuite.shared.application.ApiException;
+import sk.therasuite.shared.application.ReservationChanged;
 
 /**
  * Stavy rezervačnej karty: Rezervovaná → Prítomný → Odhlásený, z Rezervovanej Stornovaná alebo
@@ -33,16 +35,19 @@ public class ReservationStatusService {
   private final ReservationRepository repository;
   private final ReservationStayGateway stays;
   private final PermissionChecker permissions;
+  private final ApplicationEventPublisher events;
 
   public ReservationStatusService(
       ReservationService reservations,
       ReservationRepository repository,
       ReservationStayGateway stays,
-      PermissionChecker permissions) {
+      PermissionChecker permissions,
+      ApplicationEventPublisher events) {
     this.reservations = reservations;
     this.repository = repository;
     this.stays = stays;
     this.permissions = permissions;
+    this.events = events;
   }
 
   @AuditedOperation(operation = "RESERVATION_CHECK_IN")
@@ -179,6 +184,7 @@ public class ReservationStatusService {
       stays.releaseFromBusinessDay(snapshot);
     }
     stays.publishPlanChanged(snapshot);
+    events.publishEvent(new ReservationChanged(r.getId()));
     return reservations.detail(r);
   }
 
