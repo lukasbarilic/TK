@@ -176,7 +176,8 @@ class PricingMigrationIntegrationTest {
         .contains("PRICE_VIEW", "PRICE_EDIT", "PRICE_OVERRIDE")
         .doesNotContain("PRICE_LIST_EDIT");
     assertThat(permissionsOf("RECEPTION_MANAGER"))
-        .contains("PRICE_VIEW", "PRICE_EDIT", "PRICE_OVERRIDE", "PRICE_LIST_EDIT");
+        .contains("PRICE_VIEW", "PRICE_EDIT", "PRICE_OVERRIDE")
+        .doesNotContain("PRICE_LIST_EDIT");
     assertThat(permissionsOf("ADMIN")).contains("PRICE_VIEW", "PRICE_LIST_EDIT");
     assertThat(
             jdbc.queryForObject(
