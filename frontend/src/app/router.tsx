@@ -14,9 +14,10 @@ import { ReservationDetailRoute } from './ReservationRoutes';
 import { ReservationsRoute } from './ReservationsRoute';
 import { UsersRoute } from './UsersRoute';
 import { AuditRoute } from './AuditRoute';
+import { PriceListsRoute } from './PriceListsRoute';
 
 const pageFor = (path: string, labelKey: string): ReactNode =>
-  path === '/plan' ? <PlanRoute /> : path === '/reservations' ? <ReservationsRoute /> : path === '/movements' ? <MovementsRoute /> : path === '/business-day' ? <BusinessDayRoute /> : path === '/guests' ? <GuestListRoute /> : path === '/admin/users' ? <UsersRoute /> : path === '/audit' ? <AuditRoute /> : <ComingSoon titleKey={labelKey} />;
+  path === '/plan' ? <PlanRoute /> : path === '/reservations' ? <ReservationsRoute /> : path === '/movements' ? <MovementsRoute /> : path === '/business-day' ? <BusinessDayRoute /> : path === '/guests' ? <GuestListRoute /> : path === '/admin/users' ? <UsersRoute /> : path === '/audit' ? <AuditRoute /> : path === '/pricing' ? <PriceListsRoute /> : <ComingSoon titleKey={labelKey} />;
 
 export const routes: RouteObject[] = [
   {

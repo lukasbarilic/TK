@@ -14,6 +14,7 @@ export const MENU: MenuItem[] = [
   { path: '/business-day', labelKey: 'menu.businessDayClose', permission: 'BUSINESS_DAY_CLOSE' },
   { path: '/guests', labelKey: 'menu.guests', permission: 'GUEST_LOCATION_VIEW' },
   { path: '/admin/users', labelKey: 'menu.users', permission: 'USER_ADMIN' },
+  { path: '/pricing', labelKey: 'menu.pricing', permission: 'PRICE_LIST_EDIT' },
   { path: '/audit', labelKey: 'menu.audit', permission: 'AUDIT_VIEW' },
 ];
 
@@ -28,6 +29,7 @@ export function homePath(me: Me | null | undefined): string | null {
     [['DOCTOR'], '/guests'],
     [['ADMIN'], '/admin/users'],
     [['AUDITOR'], '/audit'],
+    [['SALES'], '/pricing'],
   ];
   for (const [roles, path] of byRole) {
     if (roles.some((r) => hasRole(me, r)) && allowed.some((m) => m.path === path)) return path;

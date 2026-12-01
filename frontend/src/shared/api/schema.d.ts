@@ -4,6 +4,126 @@
  */
 
 export interface paths {
+    "/api/price-lists": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never };
+        get: { parameters: { query?: never; header?: never; path?: never; cookie?: never }; requestBody?: never; responses: { 200: { headers: { [name: string]: unknown }; content: { "*/*": components["schemas"]["PriceListView"][] } } } };
+        put?: never;
+        post: { parameters: { query?: never; header?: never; path?: never; cookie?: never }; requestBody: { content: { "application/json": components["schemas"]["PriceListCreateCommand"] } }; responses: { 200: { headers: { [name: string]: unknown }; content: { "*/*": components["schemas"]["PriceListView"] } } } };
+        delete?: never;
+        patch?: never;
+    };
+    "/api/price-lists/{id}": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never };
+        get: { parameters: { query?: never; header?: never; path: { id: number; }; cookie?: never }; requestBody?: never; responses: { 200: { headers: { [name: string]: unknown }; content: { "*/*": components["schemas"]["PriceListView"] } } } };
+        put?: never;
+        post?: never;
+        delete?: never;
+        patch: { parameters: { query?: never; header?: never; path: { id: number; }; cookie?: never }; requestBody: { content: { "application/json": components["schemas"]["PriceListPatchCommand"] } }; responses: { 200: { headers: { [name: string]: unknown }; content: { "*/*": components["schemas"]["PriceListView"] } } } };
+    };
+    "/api/price-lists/{id}/copy": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never };
+        get?: never;
+        put?: never;
+        post: { parameters: { query?: never; header?: never; path: { id: number; }; cookie?: never }; requestBody?: never; responses: { 200: { headers: { [name: string]: unknown }; content: { "*/*": components["schemas"]["PriceListView"] } } } };
+        delete?: never;
+        patch?: never;
+    };
+    "/api/price-lists/{id}/activate": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never };
+        get?: never;
+        put?: never;
+        post: { parameters: { query?: never; header?: never; path: { id: number; }; cookie?: never }; requestBody?: never; responses: { 200: { headers: { [name: string]: unknown }; content: { "*/*": components["schemas"]["PriceListView"] } } } };
+        delete?: never;
+        patch?: never;
+    };
+    "/api/price-lists/{id}/archive": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never };
+        get?: never;
+        put?: never;
+        post: { parameters: { query?: never; header?: never; path: { id: number; }; cookie?: never }; requestBody?: never; responses: { 200: { headers: { [name: string]: unknown }; content: { "*/*": components["schemas"]["PriceListView"] } } } };
+        delete?: never;
+        patch?: never;
+    };
+    "/api/price-lists/{id}/seasons": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never };
+        get: { parameters: { query?: never; header?: never; path: { id: number; }; cookie?: never }; requestBody?: never; responses: { 200: { headers: { [name: string]: unknown }; content: { "*/*": components["schemas"]["SeasonView"][] } } } };
+        put: { parameters: { query?: never; header?: never; path: { id: number; }; cookie?: never }; requestBody: { content: { "application/json": components["schemas"]["SeasonItems"] } }; responses: { 200: { headers: { [name: string]: unknown }; content: { "*/*": components["schemas"]["SeasonView"][] } } } };
+        post?: never;
+        delete?: never;
+        patch?: never;
+    };
+    "/api/price-lists/{id}/rates": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never };
+        get: { parameters: { query?: never; header?: never; path: { id: number; }; cookie?: never }; requestBody?: never; responses: { 200: { headers: { [name: string]: unknown }; content: { "*/*": components["schemas"]["RateView"][] } } } };
+        put: { parameters: { query?: never; header?: never; path: { id: number; }; cookie?: never }; requestBody: { content: { "application/json": components["schemas"]["RateItems"] } }; responses: { 200: { headers: { [name: string]: unknown }; content: { "*/*": components["schemas"]["RateView"][] } } } };
+        post?: never;
+        delete?: never;
+        patch?: never;
+    };
+    "/api/price-lists/{id}/modifiers": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never };
+        get: { parameters: { query?: never; header?: never; path: { id: number; }; cookie?: never }; requestBody?: never; responses: { 200: { headers: { [name: string]: unknown }; content: { "*/*": components["schemas"]["ModifierView"][] } } } };
+        put: { parameters: { query?: never; header?: never; path: { id: number; }; cookie?: never }; requestBody: { content: { "application/json": components["schemas"]["ModifierItems"] } }; responses: { 200: { headers: { [name: string]: unknown }; content: { "*/*": components["schemas"]["ModifierView"][] } } } };
+        post?: never;
+        delete?: never;
+        patch?: never;
+    };
+    "/api/price-lists/{id}/surcharges": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never };
+        get: { parameters: { query?: never; header?: never; path: { id: number; }; cookie?: never }; requestBody?: never; responses: { 200: { headers: { [name: string]: unknown }; content: { "*/*": components["schemas"]["SurchargeView"][] } } } };
+        put: { parameters: { query?: never; header?: never; path: { id: number; }; cookie?: never }; requestBody: { content: { "application/json": components["schemas"]["SurchargeItems"] } }; responses: { 200: { headers: { [name: string]: unknown }; content: { "*/*": components["schemas"]["SurchargeView"][] } } } };
+        post?: never;
+        delete?: never;
+        patch?: never;
+    };
+    "/api/price-lists/{id}/discounts": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never };
+        get: { parameters: { query?: never; header?: never; path: { id: number; }; cookie?: never }; requestBody?: never; responses: { 200: { headers: { [name: string]: unknown }; content: { "*/*": components["schemas"]["DiscountView"][] } } } };
+        put: { parameters: { query?: never; header?: never; path: { id: number; }; cookie?: never }; requestBody: { content: { "application/json": components["schemas"]["DiscountItems"] } }; responses: { 200: { headers: { [name: string]: unknown }; content: { "*/*": components["schemas"]["DiscountView"][] } } } };
+        post?: never;
+        delete?: never;
+        patch?: never;
+    };
+    "/api/packages": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never };
+        get: { parameters: { query?: never; header?: never; path?: never; cookie?: never }; requestBody?: never; responses: { 200: { headers: { [name: string]: unknown }; content: { "*/*": components["schemas"]["PackageView"][] } } } };
+        put?: never;
+        post: { parameters: { query?: never; header?: never; path?: never; cookie?: never }; requestBody: { content: { "application/json": components["schemas"]["PackageCreateCommand"] } }; responses: { 200: { headers: { [name: string]: unknown }; content: { "*/*": components["schemas"]["PackageView"] } } } };
+        delete?: never;
+        patch?: never;
+    };
+    "/api/packages/{id}": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never };
+        get: { parameters: { query?: never; header?: never; path: { id: number; }; cookie?: never }; requestBody?: never; responses: { 200: { headers: { [name: string]: unknown }; content: { "*/*": components["schemas"]["PackageView"] } } } };
+        put?: never;
+        post?: never;
+        delete?: never;
+        patch: { parameters: { query?: never; header?: never; path: { id: number; }; cookie?: never }; requestBody: { content: { "application/json": components["schemas"]["PackagePatchCommand"] } }; responses: { 200: { headers: { [name: string]: unknown }; content: { "*/*": components["schemas"]["PackageView"] } } } };
+    };
+    "/api/packages/{id}/items": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never };
+        get: { parameters: { query?: never; header?: never; path: { id: number; }; cookie?: never }; requestBody?: never; responses: { 200: { headers: { [name: string]: unknown }; content: { "*/*": components["schemas"]["PackageItemView"][] } } } };
+        put: { parameters: { query?: never; header?: never; path: { id: number; }; cookie?: never }; requestBody: { content: { "application/json": components["schemas"]["PackageItemsBody"] } }; responses: { 200: { headers: { [name: string]: unknown }; content: { "*/*": components["schemas"]["PackageItemView"][] } } } };
+        post?: never;
+        delete?: never;
+        patch?: never;
+    };
+    "/api/payers/{id}/coverage": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never };
+        get: { parameters: { query?: never; header?: never; path: { id: number; }; cookie?: never }; requestBody?: never; responses: { 200: { headers: { [name: string]: unknown }; content: { "*/*": components["schemas"]["PayerCoverageView"][] } } } };
+        put: { parameters: { query?: never; header?: never; path: { id: number; }; cookie?: never }; requestBody: { content: { "application/json": components["schemas"]["PayerCoverageItems"] } }; responses: { 200: { headers: { [name: string]: unknown }; content: { "*/*": components["schemas"]["PayerCoverageView"][] } } } };
+        post?: never;
+        delete?: never;
+        patch?: never;
+    };
+    "/api/age-groups": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never };
+        get: { parameters: { query?: never; header?: never; path?: never; cookie?: never }; requestBody?: never; responses: { 200: { headers: { [name: string]: unknown }; content: { "*/*": components["schemas"]["AgeGroupView"][] } } } };
+        put: { parameters: { query?: never; header?: never; path?: never; cookie?: never }; requestBody: { content: { "application/json": components["schemas"]["AgeGroupItems"] } }; responses: { 200: { headers: { [name: string]: unknown }; content: { "*/*": components["schemas"]["AgeGroupView"][] } } } };
+        post?: never;
+        delete?: never;
+        patch?: never;
+    };
     "/api/pricing/quote": {
         parameters: { query?: never; header?: never; path?: never; cookie?: never };
         get?: never;
@@ -936,6 +1056,242 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        PriceListView: {
+            id: number;
+            name: string;
+            validFrom: string;
+            validTo?: string | null;
+            status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+            version: number;
+        };
+        PriceListCreateCommand: {
+            name: string;
+            validFrom: string;
+            validTo?: string | null;
+        };
+        PriceListPatchCommand: {
+            name?: string;
+            validFrom?: string;
+            validTo?: string | null;
+        };
+        SeasonView: {
+            id: number;
+            code: string;
+            name: string;
+            dateFrom: string;
+            dateTo: string;
+            priority: number;
+        };
+        SeasonCommand: {
+            id?: number | null;
+            code: string;
+            name: string;
+            dateFrom: string;
+            dateTo: string;
+            priority?: number | null;
+        };
+        SeasonItems: {
+            items: components["schemas"]["SeasonCommand"][];
+        };
+        RateView: {
+            id: number;
+            seasonId: number;
+            roomCategoryId: number;
+            packageId?: number | null;
+            occupancy?: number | null;
+            amount: number;
+            extraBedAmount?: number | null;
+            unit: "PER_NIGHT" | "PER_STAY";
+            nights?: number | null;
+            vatRate: number;
+        };
+        RateCommand: {
+            id?: number | null;
+            seasonId: number;
+            roomCategoryId: number;
+            packageId?: number | null;
+            occupancy?: number | null;
+            amount: number;
+            extraBedAmount?: number | null;
+            unit: "PER_NIGHT" | "PER_STAY";
+            nights?: number | null;
+            vatRate: number;
+        };
+        RateItems: {
+            items: components["schemas"]["RateCommand"][];
+        };
+        ModifierView: {
+            id: number;
+            roomCategoryId?: number | null;
+            personOrder?: number | null;
+            ageGroupCode?: string | null;
+            bedType?: "REGULAR" | "EXTRA" | null;
+            kind: "FIXED_PRICE" | "PERCENT" | "AMOUNT";
+            value: number;
+            priority: number;
+        };
+        ModifierCommand: {
+            id?: number | null;
+            roomCategoryId?: number | null;
+            personOrder?: number | null;
+            ageGroupCode?: string | null;
+            bedType?: "REGULAR" | "EXTRA" | null;
+            kind: "FIXED_PRICE" | "PERCENT" | "AMOUNT";
+            value: number;
+            priority?: number | null;
+        };
+        ModifierItems: {
+            items: components["schemas"]["ModifierCommand"][];
+        };
+        SurchargeView: {
+            id: number;
+            code: string;
+            type: "EXTRA_BED" | "EARLY_CHECK_IN" | "LATE_CHECK_OUT";
+            amount: number;
+            amountKind: "PER_NIGHT" | "PER_STAY" | "PERCENT";
+            vatRate: number;
+        };
+        SurchargeCommand: {
+            id?: number | null;
+            code: string;
+            type: "EXTRA_BED" | "EARLY_CHECK_IN" | "LATE_CHECK_OUT";
+            amount: number;
+            amountKind: "PER_NIGHT" | "PER_STAY" | "PERCENT";
+            vatRate: number;
+        };
+        SurchargeItems: {
+            items: components["schemas"]["SurchargeCommand"][];
+        };
+        DiscountView: {
+            id: number;
+            code: string;
+            type: "LENGTH" | "EARLY_BOOKING" | "SENIOR" | "PROMO";
+            percent?: number | null;
+            amount?: number | null;
+            minNights?: number | null;
+            minDaysBefore?: number | null;
+            ageGroupCode?: string | null;
+            promoCode?: string | null;
+            appliesToFixedStay?: boolean;
+            priority?: number | null;
+            validFrom?: string | null;
+            validTo?: string | null;
+            packageIds?: number[] | null;
+            plainAccommodation?: boolean;
+        };
+        DiscountCommand: {
+            id?: number | null;
+            code: string;
+            type: "LENGTH" | "EARLY_BOOKING" | "SENIOR" | "PROMO";
+            percent?: number | null;
+            amount?: number | null;
+            minNights?: number | null;
+            minDaysBefore?: number | null;
+            ageGroupCode?: string | null;
+            promoCode?: string | null;
+            appliesToFixedStay?: boolean;
+            priority?: number | null;
+            validFrom?: string | null;
+            validTo?: string | null;
+            packageIds?: number[] | null;
+            plainAccommodation?: boolean;
+        };
+        DiscountItems: {
+            items: components["schemas"]["DiscountCommand"][];
+        };
+        PackageView: {
+            id: number;
+            code: string;
+            name: string;
+            boardType?: "NONE" | "BB" | "HB" | "FB";
+            proceduresPerDay?: number;
+            minNights?: number | null;
+            maxNights?: number | null;
+            kind?: "STANDARD" | "COVERED" | "ADDON";
+            addonType?: "UPGRADE" | "EXCLUSIVE_USE" | "OTHER" | null;
+            active?: boolean;
+            version: number;
+        };
+        PackageCreateCommand: {
+            code: string;
+            name: string;
+            boardType?: "NONE" | "BB" | "HB" | "FB";
+            proceduresPerDay?: number;
+            minNights?: number | null;
+            maxNights?: number | null;
+            kind?: "STANDARD" | "COVERED" | "ADDON";
+            addonType?: "UPGRADE" | "EXCLUSIVE_USE" | "OTHER" | null;
+            active?: boolean;
+        };
+        PackagePatchCommand: {
+            name?: string;
+            boardType?: "NONE" | "BB" | "HB" | "FB";
+            proceduresPerDay?: number;
+            minNights?: number | null;
+            maxNights?: number | null;
+            kind?: "STANDARD" | "COVERED" | "ADDON";
+            addonType?: "UPGRADE" | "EXCLUSIVE_USE" | "OTHER" | null;
+            active?: boolean;
+        };
+        PackageItemView: {
+            id: number;
+            serviceCode: string;
+            name: string;
+            part: "ACCOMMODATION" | "FOOD" | "SERVICES";
+            allocatedAmount: number;
+            vatRate: number;
+            unit: "PER_PERSON" | "PER_ROOM";
+            frequency: "PER_NIGHT" | "PER_STAY" | "PER_WEEK";
+            quantity?: number;
+        };
+        PackageItemCommand: {
+            id?: number | null;
+            serviceCode: string;
+            name: string;
+            part: "ACCOMMODATION" | "FOOD" | "SERVICES";
+            allocatedAmount: number;
+            vatRate: number;
+            unit: "PER_PERSON" | "PER_ROOM";
+            frequency: "PER_NIGHT" | "PER_STAY" | "PER_WEEK";
+            quantity?: number;
+        };
+        PackageItemsBody: {
+            items: components["schemas"]["PackageItemCommand"][];
+        };
+        PayerCoverageView: {
+            id: number;
+            packageId: number;
+            roomCategoryId: number;
+            validFrom: string;
+            validTo?: string | null;
+            amountPerNight: number;
+        };
+        PayerCoverageCommand: {
+            id?: number | null;
+            packageId: number;
+            roomCategoryId: number;
+            validFrom: string;
+            validTo?: string | null;
+            amountPerNight: number;
+        };
+        PayerCoverageItems: {
+            items: components["schemas"]["PayerCoverageCommand"][];
+        };
+        AgeGroupView: {
+            code: string;
+            name: string;
+            ageFrom: number;
+            ageTo?: number | null;
+        };
+        AgeGroupCommand: {
+            code: string;
+            name: string;
+            ageFrom: number;
+            ageTo?: number | null;
+        };
+        AgeGroupItems: {
+            items: components["schemas"]["AgeGroupCommand"][];
+        };
         PriceLineView: {
             /** Format: int64 */
             id?: number;

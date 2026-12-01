@@ -138,7 +138,13 @@
     "RELEASES_HELD_BED": "Ubytovaním sa uvoľní lôžko držané pre iný pobyt.",
     "STAY_LOCKED": "Pobyt je uzamknutý.",
     "PARTY_MEMBER_MOVED": "Presunie sa aj člen skupiny.",
-    "CONTINUES_ON_NEXT_RESERVATION": "Pobyt nadväzuje na ďalšiu rezervačnú kartu."
+    "CONTINUES_ON_NEXT_RESERVATION": "Pobyt nadväzuje na ďalšiu rezervačnú kartu.",
+    "PRICE_LIST_INCOMPLETE": "Cenník nemožno aktivovať, sadzby nie sú úplné.",
+    "PRICE_LIST_OVERLAP": "Cenník nemožno aktivovať, jeho platnosť sa prekrýva s iným aktívnym cenníkom.",
+    "PRICE_LIST_PACKAGE_BREAKDOWN": "Cenník nemožno aktivovať, rozpis služieb balíka presahuje jeho cenu.",
+    "PRICE_LIST_NOT_EDITABLE": "Aktívny ani archivovaný cenník nemožno meniť. Vytvorte jeho kópiu a upravte ju.",
+    "PRICE_LIST_ARCHIVED": "Cenník je už archivovaný.",
+    "NOT_FOUND": "Záznam neexistuje."
   },
   "menu": {
     "plan": "Plán ubytovania",
@@ -147,7 +153,8 @@
     "businessDayClose": "Nočná uzávierka",
     "guests": "Zoznam hostí",
     "users": "Používatelia",
-    "audit": "Audit"
+    "audit": "Audit",
+    "pricing": "Cenotvorba"
   },
   "auth": {
     "loginTitle": "Prihlásenie",
@@ -685,6 +692,213 @@
       "suggested": "Navrhnuté balíky",
       "confirm": "Potvrdiť navrhnuté",
       "remove": "Odobrať"
+    }
+  },
+  "priceAdmin": {
+    "title": "Cenotvorba",
+    "offline": "Správa cenníkov funguje len online. Vráťte sa, keď bude spojenie obnovené.",
+    "tabs": {
+      "lists": "Cenníky",
+      "packages": "Balíky",
+      "coverage": "Úhrady platiteľov",
+      "ageGroups": "Vekové skupiny",
+      "rates": "Sadzby",
+      "modifiers": "Úpravy osôb",
+      "surcharges": "Príplatky",
+      "discounts": "Zľavy"
+    },
+    "listsHint": "Aktívny cenník sa nemení, upravuje sa jeho kópia (koncept), ktorú potom aktivujete.",
+    "newList": "Nový cenník",
+    "name": "Názov",
+    "validFrom": "Platí od",
+    "validTo": "Platí do",
+    "validity": "Platnosť",
+    "openEnded": "bez konca",
+    "statusLabel": "Stav",
+    "status": {
+      "DRAFT": "Koncept",
+      "ACTIVE": "Aktívny",
+      "ARCHIVED": "Archivovaný"
+    },
+    "emptyLists": "Zatiaľ nie je žiadny cenník.",
+    "empty": "Žiadne položky.",
+    "openList": "Otvoriť",
+    "copy": "Kópia",
+    "activate": "Aktivovať",
+    "archive": "Archivovať",
+    "cancel": "Zrušiť",
+    "create": "Založiť",
+    "save": "Uložiť",
+    "saved": "Uložené.",
+    "discard": "Zahodiť zmeny",
+    "remove": "Odstrániť",
+    "addRow": "Pridať riadok",
+    "yes": "áno",
+    "no": "nie",
+    "vat": "DPH %",
+    "priority": "Priorita",
+    "readOnlyActive": "Aktívny cenník je len na čítanie. Ak ho chcete zmeniť, vytvorte jeho kópiu (tlačidlo Kópia v zozname), upravte ju a aktivujte.",
+    "readOnlyArchived": "Archivovaný cenník je len na čítanie. Ak ho chcete použiť, vytvorte jeho kópiu.",
+    "done": {
+      "copy": "Vytvorená kópia „{{name}}“ (koncept).",
+      "activate": "Cenník „{{name}}“ je aktívny.",
+      "archive": "Cenník „{{name}}“ je archivovaný."
+    },
+    "confirm": {
+      "activate": {
+        "title": "Aktivovať cenník",
+        "text": "Cenník „{{name}}“ sa začne používať na výpočet cien od začiatku jeho platnosti a prestane byť upraviteľný. Pokračovať?",
+        "ok": "Aktivovať"
+      },
+      "archive": {
+        "title": "Archivovať cenník",
+        "text": "Cenník „{{name}}“ sa archivuje a nebude sa dať upraviť ani aktivovať. Pokračovať?",
+        "ok": "Archivovať"
+      }
+    },
+    "seasons": "Sezóny",
+    "season": {
+      "code": "Kód",
+      "name": "Názov",
+      "from": "Od",
+      "to": "Do"
+    },
+    "rates": {
+      "title": "Sadzby (kategória × sezóna)",
+      "category": "Kategória",
+      "package": "Balík",
+      "plain": "Bez balíka (ubytovanie)",
+      "occupancy": "Obsadenosť",
+      "unit": "Jednotka",
+      "nights": "Nocí",
+      "amount": "Cena",
+      "extraBed": "Prístelka",
+      "addRow": "Pridať kategóriu",
+      "noSeasons": "Najprv zadajte sezóny, potom môžete vyplniť sadzby.",
+      "hint": "Cena je brutto za lôžko a noc (pri jednotke za pobyt za celý pobyt). Prázdna bunka znamená, že sadzba nie je určená; aktivácia vyžaduje nočnú sadzbu pre každú kategóriu v každej sezóne."
+    },
+    "modifier": {
+      "category": "Kategória",
+      "personOrder": "Poradie osoby",
+      "ageGroup": "Veková skupina",
+      "bedType": "Lôžko",
+      "kind": "Druh úpravy",
+      "value": "Hodnota"
+    },
+    "surcharge": {
+      "code": "Kód",
+      "type": "Druh",
+      "amount": "Suma",
+      "amountKind": "Účtuje sa"
+    },
+    "discount": {
+      "code": "Kód",
+      "type": "Druh",
+      "percent": "Zľava %",
+      "amount": "Zľava €",
+      "minNights": "Min. nocí",
+      "minDaysBefore": "Min. dní vopred",
+      "promoCode": "Promo kód",
+      "validFrom": "Platí od",
+      "validTo": "Platí do",
+      "fixedStay": "Aj na pevný balík",
+      "plain": "Na ubytovanie bez balíka",
+      "packages": "Balíky"
+    },
+    "packages": {
+      "hint": "Balíky sú spoločné pre všetky cenníky; cenu balíka určuje sadzba v cenníku.",
+      "new": "Nový balík",
+      "edit": "Upraviť",
+      "code": "Kód",
+      "kind": "Druh",
+      "board": "Strava",
+      "active": "Aktívny",
+      "procedures": "Procedúr za deň",
+      "addonType": "Druh doplnku",
+      "minNights": "Min. nocí",
+      "maxNights": "Max. nocí"
+    },
+    "items": {
+      "title": "Služby balíka (rozpis ceny s DPH)",
+      "code": "Kód služby",
+      "name": "Názov",
+      "part": "Časť",
+      "amount": "Suma s DPH",
+      "unit": "Za",
+      "frequency": "Frekvencia",
+      "quantity": "Množstvo"
+    },
+    "coverage": {
+      "hint": "Suma, ktorú platiteľ (poisťovňa) hradí za noc pri danom balíku a kategórii.",
+      "payer": "Platiteľ",
+      "amount": "Hradí za noc"
+    },
+    "ageGroups": {
+      "hint": "Hranice vekových skupín; prvá osoba v izbe je vždy dospelý.",
+      "code": "Kód",
+      "from": "Vek od",
+      "to": "Vek do"
+    },
+    "enum": {
+      "bedType": {
+        "REGULAR": "Základné",
+        "EXTRA": "Prístelka"
+      },
+      "modifierKind": {
+        "FIXED_PRICE": "Pevná cena",
+        "PERCENT": "Percento",
+        "AMOUNT": "Suma"
+      },
+      "surchargeType": {
+        "EXTRA_BED": "Prístelka",
+        "EARLY_CHECK_IN": "Skorší príchod",
+        "LATE_CHECK_OUT": "Neskorší odchod"
+      },
+      "amountKind": {
+        "PER_NIGHT": "Za noc",
+        "PER_STAY": "Za pobyt",
+        "PERCENT": "Percento"
+      },
+      "discountType": {
+        "LENGTH": "Dĺžka pobytu",
+        "EARLY_BOOKING": "Včasná rezervácia",
+        "SENIOR": "Senior",
+        "PROMO": "Promo kód"
+      },
+      "rateUnit": {
+        "PER_NIGHT": "Za noc",
+        "PER_STAY": "Za pobyt"
+      },
+      "packageKind": {
+        "STANDARD": "Štandardný",
+        "COVERED": "Hradený",
+        "ADDON": "Doplnkový"
+      },
+      "board": {
+        "NONE": "Bez stravy",
+        "BB": "Raňajky",
+        "HB": "Polpenzia",
+        "FB": "Plná penzia"
+      },
+      "addonType": {
+        "UPGRADE": "Vyššia kategória",
+        "EXCLUSIVE_USE": "Výhradné užívanie izby",
+        "OTHER": "Iné"
+      },
+      "part": {
+        "ACCOMMODATION": "Ubytovanie",
+        "FOOD": "Strava",
+        "SERVICES": "Služby"
+      },
+      "itemUnit": {
+        "PER_PERSON": "Osoba",
+        "PER_ROOM": "Izba"
+      },
+      "frequency": {
+        "PER_NIGHT": "Za noc",
+        "PER_STAY": "Za pobyt",
+        "PER_WEEK": "Za týždeň"
+      }
     }
   }
 }
