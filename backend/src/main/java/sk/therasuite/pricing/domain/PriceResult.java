@@ -54,6 +54,14 @@ public record PriceResult(
       BigDecimal net,
       BigDecimal vat) {}
 
-  /** Upozornenie, napr. {@code MISSING_AGE} (hosť bez dátumu narodenia sa oceňuje ako dospelý). */
-  public record Warning(String code, Long guestId) {}
+  /**
+   * Upozornenie: {@code MISSING_AGE} (hosť bez dátumu narodenia sa oceňuje ako dospelý) alebo
+   * {@code COVERAGE_ENDED} (od {@code date} platí noci hosťa klient, lebo sú mimo schváleného
+   * obdobia poisťovne).
+   */
+  public record Warning(String code, Long guestId, LocalDate date) {
+    public Warning(String code, Long guestId) {
+      this(code, guestId, null);
+    }
+  }
 }

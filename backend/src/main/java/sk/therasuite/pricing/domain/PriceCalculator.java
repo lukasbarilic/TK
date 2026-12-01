@@ -123,6 +123,7 @@ public final class PriceCalculator {
         throw new PricingException(PricingError.NO_ADULT_GUEST, "karta nemá dospelého hosťa");
       }
       buildPersons();
+      coverageWarnings(warnings);
       for (long guestId : persons.keySet()) {
         priceGuest(guestId);
       }
@@ -194,6 +195,20 @@ public final class PriceCalculator {
                         room.size()));
           }
         }
+      }
+    }
+
+    /** Hosť s krytím má noci mimo schváleného obdobia: upozornenie, od kedy platí klient. */
+    private void coverageWarnings(List<Warning> warnings) {
+      for (var guest : persons.entrySet()) {
+        long guestId = guest.getKey();
+        if (req.coverages().stream().noneMatch(c -> c.guestId() == guestId)) {
+          continue;
+        }
+        guest.getValue().keySet().stream()
+            .filter(night -> !isCovered(guestId, night))
+            .findFirst()
+            .ifPresent(night -> warnings.add(new Warning("COVERAGE_ENDED", guestId, night)));
       }
     }
 
