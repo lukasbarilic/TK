@@ -2,10 +2,18 @@
 
 | | |
 |---|---|
-| **Stav** | Návrh v4, na pripomienkovanie |
+| **Stav** | Návrh v5, na pripomienkovanie |
 | **Dátum** | 14. 11. 2026 |
 | **Vstupy** | `1005_usecasy_recepcna_ubytovanie.xlsx` (UC1–UC24), `iszp_klient_ubytovanie.sqlite` (pôvodná databáza – **len na vysvetlenie domény**) |
+| **Nadväzuje** | [`HLD-cenotvorba.md`](HLD-cenotvorba.md) v3 (cenotvorba, modul `pricing`) |
 | **Rozsah** | Backend v Spring Boote pre agendu recepčnej: ubytovanie, zmeny ubytovania, kategória pre cenu, plán ubytovania, blokácie, kontingenty, používatelia, audit, obchodný deň |
+
+**Zmeny vo v5 (zosúladenie s cenotvorbou, tiket C7)**
+- Nový modul `pricing` (cenníky, balíky, kalkulácia ceny karty); `pricecategory` ostáva len pri určení kategórie pre cenu (kap. 2.5).
+- Väzba modulov: `pricing` číta pobyty cez službu modulu `accommodation`, nie z jeho `infrastructure`; prepočet ceny spúšťa udalosť po zápise (kap. 2.5).
+- Dátový model: tabuľky cenotvorby a `reservation.promo_code` (kap. 4.6), endpointy cenotvorby (kap. 6.1), chyby a upozornenie `PRICE_STALE` (kap. 6.3).
+- Nová rola **Obchodné oddelenie** (`SALES`) a oprávnenia `PRICE_*` (kap. 8.1, 8.3).
+- Nastavenie `pricing.maxDiscountPercent` (kap. 9) a pravidlo uzávierky `PRICE_STALE` (kap. 5.8).
 
 **Zmeny vo v4 (druhé kolo rozhodnutí, 14. 11. 2026)**
 - Nasadenie **na serveri zákazníka v internej sieti** cez Docker Compose (kap. 2.6).
@@ -149,6 +157,7 @@ flowchart LR
       BLK[blocking<br/>blokácie izieb]
       CON[contingent<br/>kontingenty, turnusy]
       PRC[pricecategory<br/>kategória pre cenu]
+      PRI[pricing<br/>cenníky, balíky,<br/>kalkulácia ceny]
       CFG[settings<br/>nastavenia]
       REP[report<br/>zoznam hostí<br/>pre lekárov]
       BDY[businessday<br/>obchodný deň,<br/>uzávierka]
@@ -164,6 +173,14 @@ flowchart LR
     ACC --> BLK
     ACC --> CON
     ACC --> PRC
+    ACC -. udalosť po zápise .-> PRI
+    RES -. udalosť po zápise .-> PRI
+    PRI --> ACC
+    PRI --> RES
+    PRI --> CAT
+    PRI --> PRC
+    PRI --> CFG
+    BDY --> PRI
     CON --> CAT
     BLK --> CAT
     PRC --> CAT
@@ -172,6 +189,13 @@ flowchart LR
 ```
 
 Moduly `iam` a `audit` používajú všetky ostatné moduly; v diagrame ich šípky kvôli prehľadnosti nie sú.
+
+**Väzba `pricing` na ostatné moduly** (podrobnosti v `HLD-cenotvorba.md`, kap. 1):
+- `pricecategory` ostáva jediným miestom, ktoré určuje kategóriu pre cenu (`stay.price_category_id`); `pricing` ju len číta a neurčuje ju znova. Kategóriu izby berie z `room.category_id` a na `room_category` sa odkazuje len cez ID.
+- Pobyty a karty číta `pricing` cez **služby modulov** `accommodation` a `reservation` (`application`/`api`), nikdy z ich `infrastructure`. `ArchitectureTest` zakazuje prístup do cudzieho `infrastructure`; `accommodation` ani `reservation` naopak nepoznajú `pricing`.
+- Zmena karty alebo pobytu (založenie, ubytovanie, sťahovanie, zmena dĺžky, výmena, zmena kategórie pre cenu, odchod, zrušenie) publikuje udalosť `ReservationChanged` (modul `shared`) **po zápise** v tej istej transakcii; `pricing` ju spracuje listenerom `BEFORE_COMMIT`, takže kalkulácia je v jednej transakcii (a jednom audit zázname) so zmenou, ktorá ju vyvolala.
+- **Jeden prepočet na kartu**: ak jedna operácia zmení viac pobytov tej istej karty (napr. hromadné ubytovanie skupiny, dávka presunov), `pricing` prepočíta kartu raz, nie raz za pobyt.
+- Ak cena nejde vypočítať (chýba sadzba), zmena pobytu aj tak prejde a kalkulácia sa označí `stale` (kap. 5.8, `PRICE_STALE`).
 
 | Modul | Zodpovednosť | Use casy |
 |---|---|---|
@@ -182,7 +206,8 @@ Moduly `iam` a `audit` používajú všetky ostatné moduly; v diagrame ich ší
 | `accommodation` | Pobyty na lôžkach: ubytovanie, sťahovanie, zmena dĺžky, výmena, hromadné ubytovanie, plán ubytovania, voľné izby | UC1–UC11, UC15, UC16, UC18, UC19 |
 | `blocking` | Blokácie izieb | UC19, UC20 |
 | `contingent` | Kontingenty a turnusy | UC21–UC24 |
-| `pricecategory` | Kategória pre cenu, kategória príplatku, typ ceny | UC12–UC14 |
+| `pricecategory` | Určenie kategórie pre cenu (`stay.price_category_id`), kategória príplatku, typ ceny; neráta cenu | UC12–UC14 |
+| `pricing` | Cenníky, sezóny, sadzby, balíky, zľavy, krytie hosťa poisťovňou, kalkulácia ceny karty (`PriceCalculator`), ponuka pred založením karty | cenotvorba (C1–C7) |
 | `settings` | Systémové nastavenia a nastavenia používateľa (farby plánu) | UC16 |
 | `report` | Zoznam hostí s miestom ubytovania pre lekárov | – |
 | `businessday` | Aktuálny obchodný deň, nočná uzávierka | prierezovo |
@@ -396,6 +421,7 @@ erDiagram
         boolean do_not_move
         boolean early_check_in
         boolean late_check_out
+        varchar promo_code "cenotvorba, voliteľné"
         int adults
         int children
         int version
@@ -548,6 +574,16 @@ erDiagram
 
 ---
 
+### 4.6 Cenotvorba
+
+Tabuľky cenotvorby patria modulu `pricing` a sú popísané v `HLD-cenotvorba.md` (kap. 4). Do modelu ubytovania zasahujú takto:
+
+- **`reservation.promo_code`** – voliteľný promo kód karty (nový stĺpec, pridaný novou migráciou).
+- **Čítané údaje** (cez služby modulov, `pricing` ich nemení): `stay.price_category_id`, `stay.surcharge_category_id`, `reservation.booked_category_id` (cena karty bez pobytu), `reservation.payer_id`, `exclusive_room_use`, `early_check_in`, `late_check_out`, `bed.type`, `room.category_id`, `client.birth_date`.
+- **Tabuľky `pricing`**: cenníkové dáta (`price_list`, `price_season`, `price_rate`, `occupancy_modifier`, `age_group`, `package`, `package_item`, `price_surcharge`, `price_discount`, `price_discount_target`, `payer_coverage`), balíky a krytie karty (`reservation_package`, `reservation_guest_coverage`) a kalkulácia karty (`reservation_price`, `reservation_price_line`, `reservation_price_day`).
+- **Osobné údaje**: `reservation_guest_coverage` (poisťovňa, číslo potvrdenia, schválené obdobie) sú osobné údaje o hosťovi, viazané na `reservation_guest`; ich čítanie sa audituje ako `CONTACT` (kap. 7.4). Ostatné tabuľky cenotvorby osobné údaje neobsahujú.
+- Cena karty **nikdy nezávisí od iných kariet**. `reservation.price_type` rieši len výber kategórie izby (UC14); cenotvorba ho ignoruje a počíta vždy za lôžko a noc.
+
 ## 5. Kľúčové pravidlá
 
 ### 5.1 Interval pobytu
@@ -598,7 +634,7 @@ Backend overí **konečný stav** celej dávky a zapíše ju v jednej transakcii
 | `KEEP_BOOKED` | `reservation.booked_category_id` aj po sťahovaní | UC13 |
 | `MANUAL` | Ručne nastavená v „Zobraziť ubytovanie“, platí do ďalšieho sťahovania | UC12 |
 
-Pri `price_type = PER_ROOM` a jednom klientovi na izbe sa môže použiť `room.secondary_category_id` (podľa nastavenia, UC14). `surcharge_category_id` sa vypĺňa len pre platiteľov typu `INSURER`.
+Pri `price_type = PER_ROOM` a jednom klientovi na izbe sa môže použiť `room.secondary_category_id` (podľa nastavenia, UC14). `surcharge_category_id` sa vypĺňa len pre platiteľov typu `INSURER`. Samotnú cenu z tejto kategórie počíta modul `pricing` (kap. 2.5, `HLD-cenotvorba.md`); `PriceCategoryResolver` ju len určí a zmena kategórie vyvolá prepočet ceny karty.
 
 ### 5.6 Hromadné ubytovanie skupiny (UC5, UC6)
 
@@ -658,9 +694,10 @@ Nasledujúci zoznam je **môj návrh** podľa bežnej praxe hotelových a kúpe�
 | Pobyty, ktoré sa prekrývajú s blokáciou alebo turnusom | kontrola | blokuje |
 | Hostia bez ošetrujúceho lekára | kontrola | na vedomie |
 | Nevyriešené upozornenia a oznámenia recepcie | kontrola | na vedomie |
+| Karty s neaktuálnou cenou (`PRICE_STALE`: zmena pobytu prešla, ale cenu sa nepodarilo vypočítať, napr. chýba sadzba) | kontrola | na vedomie |
 | Denná zostava (obsadenosť, príchody, odchody) do PDF | akcia | vypnuté |
 
-Konfigurácia pravidiel: tabuľka `closing_rule(code, enabled, severity, reception_id NULL = všetky)`.
+Konfigurácia pravidiel: tabuľka `closing_rule(code, enabled, severity, reception_id NULL = všetky)`. Pravidlo `PRICE_STALE` (zapnuté, závažnosť na vedomie) hlási karty s `reservation_price.stale = true` v budovách danej recepcie; pri odchode hosťa s neaktuálnou cenou sa zobrazí potvrditeľné upozornenie `PRICE_STALE` (kap. 6.3). Pravidlo pochádza z cenotvorby (`HLD-cenotvorba.md`, kap. 7).
 
 ### 5.9 Import z online rezervačného systému – 2. generácia
 
@@ -698,6 +735,10 @@ Základná cesta `/api`. Dátumy vo formáte ISO `YYYY-MM-DD`. Zápisy vracajú 
 | `POST /reservation-groups/{id}/accommodate?dryRun=true` | Automatické hromadné ubytovanie | UC5 |
 | `POST /reservation-groups/{id}/accommodate-manual` | Ručné hromadné ubytovanie | UC6 |
 | `PUT /reservations/{id}/price-settings` | Režim kategórie, typ ceny | UC12–UC14 |
+| `GET /reservations/{id}/price`, `POST /reservations/{id}/price/preview`, `/recalculate`, `/reprice`, `/lock`, `/unlock`, `POST/DELETE /reservations/{id}/price/manual-lines` | Cena karty: kalkulácia, „čo ak“, prepočet, preceňovanie, zámok, ručné riadky (modul `pricing`) | cenotvorba |
+| `GET/PUT/DELETE /reservations/{id}/guests/{guestId}/coverage`, `GET/PUT /reservations/{id}/packages` | Krytie hosťa poisťovňou a balíky karty | cenotvorba |
+| `POST /pricing/quote` | Cenová ponuka pred založením karty | cenotvorba |
+| `GET/POST/PATCH /price-lists`, `POST /price-lists/{id}/copy`, `/activate`, `/archive`, `GET/PUT /price-lists/{id}/seasons`, `/rates`, `/modifiers`, `/surcharges`, `/discounts`, `GET/POST/PATCH /packages`, `/packages/{id}/items`, `/payers/{id}/coverage`, `GET/PUT /age-groups` | Správa cenníkov, balíkov, úhrad a vekových skupín (rola Obchodné oddelenie) | cenotvorba |
 | `GET/POST/PUT/DELETE /room-filters`, `GET /room-features` | Filtre izieb | UC17 |
 | `POST /room-blocks`, `PATCH/DELETE /room-blocks/{id}` | Blokácie | UC19, UC20 |
 | `GET /contingents?payerId&from&to` | Zoznam kontingentov | UC21 |
@@ -759,6 +800,7 @@ Plán sa načíta **štyrmi dotazmi** (izby s lôžkami, pobyty, blokácie, turn
 
 - **Chyba** (HTTP 409 alebo 422, `ProblemDetail` s kódom napr. `BED_OCCUPIED`, `PAST_CHANGE`, `MISSING_PERMISSION`): zápis neprebehne.
 - **Upozornenie na potvrdenie** (HTTP 409, `"confirmable": true` a zoznam `warnings`, napr. `RELEASES_HELD_BED`, `CONTINUES_ON_NEXT_RESERVATION`, `STAY_LOCKED`): frontend sa opýta a pošle požiadavku znova s `confirm=[…]`.
+- Cenotvorba pridáva chyby `NO_PRICE_LIST`, `NO_RATE`, `NO_ADULT_GUEST`, `PACKAGE_TOO_SHORT`, `PRICE_LOCKED` a upozornenie na potvrdenie `PRICE_STALE` (odchod hosťa, ktorého kalkulácia ceny nie je aktuálna). Pri zápise pobytu chýbajúca sadzba zápis **nezablokuje**: kalkulácia sa označí `stale` (kap. 5.8).
 - Odmietnuté aj potvrdené upozornenia sa zapisujú do auditu (kap. 7.3).
 
 ### 6.4 Živé aktualizácie (SSE)
@@ -954,6 +996,7 @@ Celková doba dohľadateľnosti je teda **6 mesiacov v aplikácii + 2 roky v arc
 |---|---|---|
 | Recepčná | `RECEPTIONIST` | Ubytovanie, sťahovanie, zmena dĺžky, výmena, blokácie, plán ubytovania (UC1–UC20) |
 | Vedúca recepcie | `RECEPTION_MANAGER` | Všetko ako recepčná + kontingenty, spätné zmeny, presun zamknutých pobytov, organizačné filtre izieb |
+| Obchodné oddelenie | `SALES` | Spravuje cenotvorbu: cenníky, sezóny, balíky, úhrady platiteľov, vekové skupiny, cenová ponuka. K rezerváciám, hosťom a plánu ubytovania nemá prístup |
 | Lekár | `DOCTOR` | Zoznam hostí s miestom ubytovania (kap. 8.5); je priraďovaný ku kartám ako ošetrujúci lekár |
 | Administrátor | `ADMIN` | Zakladá používateľov a spravuje roly, číselníky a nastavenia. Nemusí mať práva na ubytovanie |
 | Audítor | `AUDITOR` | Len čítanie audit záznamov |
@@ -1043,12 +1086,18 @@ erDiagram
 | `RESERVATION_VIEW` / `RESERVATION_EDIT` | Zobraziť / zakladať a meniť rezervačné karty | – | – | REC, MGR |
 | `CLIENT_VIEW` | Detail klienta s kontaktnými údajmi | – | – | REC, MGR |
 | `BUSINESS_DAY_CLOSE` | Nočná uzávierka | – | – | REC, MGR |
+| `PRICE_VIEW` | Vidieť cenu karty a cenovú ponuku | – | cenotvorba | REC, MGR, ADMIN, SALES |
+| `PRICE_EDIT` | Prepočítať cenu karty, krytie hosťa a balíky karty | – | cenotvorba | REC, MGR |
+| `PRICE_OVERRIDE` | Ručná zľava, odomknutie ceny, preceňovanie podľa aktuálneho cenníka | max. % zľavy | cenotvorba | REC (10 %), MGR (100 %) |
+| `PRICE_LIST_EDIT` | Cenníky, sezóny, sadzby, balíky, úhrady platiteľov, vekové skupiny | – | cenotvorba | ADMIN, SALES |
 | `CATALOG_EDIT` | Číselníky izieb, lôžok, kategórií | – | – | ADMIN |
 | `USER_ADMIN` | Správa používateľov a rolí | – | – | ADMIN |
 | `SETTINGS_EDIT` | Systémové nastavenia | – | – | ADMIN |
 | `AUDIT_VIEW` | Čítanie auditu | – | – | AUDITOR, ADMIN |
 
 Kontrola oprávnení je v aplikačnej vrstve (`@PreAuthorize` alebo vlastná `PermissionChecker` služba), vrátane rozsahu na stredisko, ktorému patrí izba. Vlastné nastavenia (farby plánu) si mení každý používateľ sám, bez osobitného oprávnenia.
+
+**Rola Obchodné oddelenie** (`SALES`) má len `PRICE_VIEW` a `PRICE_LIST_EDIT`: v aplikácii je dostupná iba cenotvorba, nie rezervácie, hostia ani plán. Správu cenníkov (`PRICE_LIST_EDIT`) má výlučne ona a administrátor; vedúca recepcie cenníky len číta (`PRICE_VIEW`). Ak ju má mať vedúca recepcie aj naďalej, zmení sa to jedným riadkom v matici rolí. Limity (`PRICE_OVERRIDE`) sú návrh a menia sa pri roli, nie v kóde.
 
 ### 8.4 Lokálne účty a prihlásenie
 
@@ -1115,6 +1164,7 @@ Nastavenia sú na dvoch úrovniach; zmeny oboch sa auditujú.
 | `accommodation.plan.allowFromReservation` | Ubytovať klienta z karty v pláne ubytovania | `true` | UC2 |
 | `accommodation.doctorByFirstNight` | Doplniť lekára podľa izby prvej noci | `true` | UC1 |
 | `pricing.priceCategoryDefaultMode` | Predvolený režim kategórie pre cenu (`FOLLOW_ROOM` / `KEEP_BOOKED`) | `FOLLOW_ROOM` | UC12, UC13 |
+| `pricing.maxDiscountPercent` | Horné ohraničenie zľavy v percentách (prázdne = 100) | prázdne | cenotvorba |
 | `pricing.singleOccupancySecondaryCategory` | Pri jednom klientovi na izbe použiť vedľajšiu kategóriu | `false` | UC14 |
 | `audit.retention.*` | Uchovávanie auditu | viď kap. 7.5 | – |
 | `security.login.maxFailedAttempts` | Počet neúspešných prihlásení do zamknutia | `5` | – |
