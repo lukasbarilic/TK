@@ -625,5 +625,48 @@
       "noteLong": "Poznámka môže mať najviac 2000 znakov.",
       "departureAfterArrival": "Odchod musí byť neskôr ako príchod."
     }
+  },
+  "price": {
+    "title": "Cena",
+    "payClient": "Platí klient",
+    "payInsurer": "Platí poisťovňa",
+    "paysInsurer": "platí poisťovňa",
+    "stale": "Cena nie je aktuálna",
+    "noLines": "Cena zatiaľ nie je vypočítaná.",
+    "recalculate": "Prepočítať",
+    "cardLines": "Celá karta",
+    "guestUnknown": "Hosť",
+    "packageNo": "balík č. {{id}}",
+    "provisional": "predbežne",
+    "moveDiff": "Cena karty sa po presťahovaní zmenila: {{before}} → {{after}}.",
+    "kind": {
+      "ACCOMMODATION": "Ubytovanie",
+      "PACKAGE": "Balík",
+      "ADDON": "Doplnkový balík",
+      "SURCHARGE": "Príplatok",
+      "DISCOUNT": "Zľava",
+      "COVERAGE": "Hradený balík",
+      "MANUAL": "Ručná úprava"
+    },
+    "coverage": {
+      "insurer": "Poisťovňa · {{from}} – {{to}}",
+      "self": "Samoplatca",
+      "clientFrom": "Od {{date}} platí klient",
+      "edit": "Krytie",
+      "editFor": "Upraviť krytie hosťa {{name}}",
+      "editTitle": "Krytie hosťa {{name}}",
+      "insurerLabel": "Poisťovňa",
+      "approvalNo": "Číslo potvrdenia",
+      "from": "Schválené od",
+      "to": "Schválené do",
+      "invalid": "Dátum „do“ musí byť neskôr ako „od“.",
+      "save": "Uložiť krytie",
+      "remove": "Odobrať krytie"
+    },
+    "packages": {
+      "suggested": "Navrhnuté balíky",
+      "confirm": "Potvrdiť navrhnuté",
+      "remove": "Odobrať"
+    }
   }
 }

@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '../../shared/api/errors';
+import { queryKeys } from '../../shared/api/queryKeys';
 import { errorText } from '../../shared/api/errorText';
 import type { ChangeResult } from './movesApi';
 import { handlePlanEvent } from './usePlanLive';
@@ -35,6 +36,7 @@ export function useMoveActions(receptionId: number | undefined) {
   const refresh = useCallback(
     async (roomIds: number[], auditEventId?: number) => {
       void qc.invalidateQueries({ queryKey: ['reservations'] });
+      void qc.invalidateQueries({ queryKey: queryKeys.prices });
       if (receptionId === undefined) return;
       await handlePlanEvent(qc, receptionId, {
         type: 'plan-changed',

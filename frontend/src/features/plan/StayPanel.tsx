@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { originState } from '../../shared/navigation/origin';
 import { queryKeys } from '../../shared/api/queryKeys';
 import { DataAge } from '../../shared/offline';
+import { ClientTotal } from '../../shared/pricing';
 import { loadCard } from './planApi';
 import type { BarVM } from './types';
 
@@ -14,11 +15,13 @@ interface Props {
   bedLabel: string;
   /** Má používateľ `RESERVATION_VIEW` pre recepciu karty? Inak je číslo len text. */
   canOpenCard?: boolean;
+  /** Má používateľ `PRICE_VIEW`? Inak sa cena nezobrazí. */
+  canViewPrice?: boolean;
   onClose: () => void;
 }
 
 /** Bočný panel: pobyt (z pásika) a rezervačná karta (online zo servera, offline z trezora). */
-export function StayPanel({ bar, roomLabel, bedLabel, canOpenCard = false, onClose }: Props) {
+export function StayPanel({ bar, roomLabel, bedLabel, canOpenCard = false, canViewPrice = false, onClose }: Props) {
   const { t } = useTranslation();
   const reservationId = bar.reservationId;
   const card = useQuery({
@@ -90,6 +93,7 @@ export function StayPanel({ bar, roomLabel, bedLabel, canOpenCard = false, onClo
                   <b>{t('plan.panel.note')}:</b> {card.data.data.note}
                 </Text>
               )}
+              <ClientTotal reservationId={reservationId} canView={canViewPrice} muted="dimmed" />
               <Text size="sm" c="dimmed" data-testid="panel-comment-count">
                 {t('plan.panel.comments', { count: bar.commentCount ?? card.data.data.comments?.length ?? 0 })}
               </Text>

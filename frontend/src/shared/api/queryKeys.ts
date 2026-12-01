@@ -9,5 +9,9 @@ export const queryKeys = {
   auditEvent: (id: number) => ['audit', 'event', id] as const,
   auditAccess: (clientId: number, page: number) => ['audit', 'access', clientId, page] as const,
   plan: ['plan'] as const,
+  prices: ['price'] as const,
+  price: (reservationId: number) => ['price', reservationId] as const,
+  coverage: (reservationId: number, guestId: number) => ['price', reservationId, 'coverage', guestId] as const,
+  reservationPackages: (reservationId: number) => ['price', reservationId, 'packages'] as const,
   preference: (key: string) => ['preference', key] as const,
 };

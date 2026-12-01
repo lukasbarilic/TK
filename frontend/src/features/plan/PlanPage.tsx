@@ -33,6 +33,7 @@ import type { StatusAction } from '../../shared/status';
 import { cancelStay, moveBatch, moveStay, resizeStay, swapStays } from './movesApi';
 import { ParkingPanel } from './ParkingPanel';
 import { useMoveActions } from './useMoveActions';
+import { fmtEuro, withPriceDiff } from '../../shared/pricing';
 import { buildPlanVM } from './buildPlanVM';
 import { resolveColors } from './colors';
 import {
@@ -283,6 +284,7 @@ function PlanScreen({ me, focus, renderCheckIn, onNewReservation, initial, initi
     [canWrite, me, businessDate0],
   );
   const moves = useMoveActions(receptionId);
+  const canViewPrice = hasPermissionCode(me, 'PRICE_VIEW');
   const status = useStatusActions();
   const [parked, dispatchParking] = useReducer(parkingReducer, []);
   const [drag, setDrag] = useState<ActiveDrag | null>(null);
@@ -324,7 +326,13 @@ function PlanScreen({ me, focus, renderCheckIn, onNewReservation, initial, initi
     if (isBackdated(moveStart(bar, cmd), perms)) return setLocalNotice(t('plan.moves.notAllowedHere'));
     setLocalNotice(null);
     const rooms = [roomOfBed(originBedId), roomOfBed(cmd.targetBedId)].filter((x): x is number => x !== undefined);
-    void moves.run({ roomIds: rooms, run: (c) => moveStay(cmd, c) });
+    void moves.run({
+      roomIds: rooms,
+      run: (c) =>
+        withPriceDiff(bar.reservationId, canViewPrice, () => moveStay(cmd, c), (d) =>
+          setLocalNotice(t('price.moveDiff', { before: fmtEuro(d.before), after: fmtEuro(d.after) })),
+        ),
+    });
   };
 
   const onDragStart = (e: DragStartEvent) => {
@@ -559,6 +567,7 @@ function PlanScreen({ me, focus, renderCheckIn, onNewReservation, initial, initi
               roomLabel={`${selectedRoom.building} ${selectedRoom.label}`}
               bedLabel={selectedBed.bedLabel}
               canOpenCard={receptionsInScope(me, 'RESERVATION_VIEW', [selectedRoom.receptionId ?? receptionId ?? -1]).length > 0}
+              canViewPrice={canViewPrice}
               onClose={() => setSelected(null)}
             />
           )}
