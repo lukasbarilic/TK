@@ -12,7 +12,6 @@ public class PriceRate extends BaseEntity {
   private Long priceSeasonId;
   private Long roomCategoryId;
   private Long packageId;
-  private String priceType;
   private Integer occupancy;
   private BigDecimal amount;
   private BigDecimal extraBedAmount;
@@ -29,10 +28,6 @@ public class PriceRate extends BaseEntity {
 
   public Long getPackageId() {
     return packageId;
-  }
-
-  public String getPriceType() {
-    return priceType;
   }
 
   public Integer getOccupancy() {

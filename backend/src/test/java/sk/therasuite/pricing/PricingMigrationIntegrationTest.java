@@ -89,12 +89,72 @@ class PricingMigrationIntegrationTest {
             centreId,
             baseId);
     String insert =
-        "insert into price_rate (price_season_id, room_category_id, price_type, amount)"
-            + " values (?, ?, 'PER_BED', 50)";
+        "insert into price_rate (price_season_id, room_category_id, amount)"
+            + " values (?, ?, 50)";
     jdbc.update(insert, seasonId, categoryId);
 
     assertThatThrownBy(() -> jdbc.update(insert, seasonId, categoryId))
         .isInstanceOf(DataIntegrityViolationException.class);
+  }
+
+  @Test
+  void v3ColumnsAndConstraintsExist() {
+    assertThat(columns("price_rate"))
+        .doesNotContain("price_type", "extra_night_amount", "short_stay_rule", "min_nights", "max_nights");
+    assertThat(columns("occupancy_modifier")).contains("age_group_code").doesNotContain("age_from", "age_to");
+    assertThat(columns("price_discount"))
+        .contains("age_group_code", "applies_to_fixed_stay")
+        .doesNotContain("age_from", "stackable");
+    assertThat(columns("price_discount_target")).doesNotContain("room_category_id");
+    assertThat(columns("package")).contains("kind", "addon_type");
+    assertThat(columns("payer_coverage")).contains("package_id", "room_category_id").doesNotContain("covers");
+    assertThat(columns("reservation_package"))
+        .contains("reservation_guest_id", "date_from", "date_to", "source");
+    assertThat(columns("reservation_guest_coverage"))
+        .contains("date_from", "date_to")
+        .doesNotContain("covers");
+    assertThat(columns("reservation_price_line")).contains("price_list_id", "provisional", "package_id");
+    assertThat(columns("reservation_price_day")).contains("posted_at");
+    assertThat(
+            jdbc.queryForObject(
+                "select is_nullable from information_schema.columns"
+                    + " where table_name = 'reservation_price_line' and column_name = 'payer_id'",
+                String.class))
+        .isEqualTo("YES");
+  }
+
+  @Test
+  void surchargeTypeAllowsOnlyV3Types() {
+    long listId =
+        jdbc.queryForObject(
+            "insert into price_list (name, valid_from) values ('Test', date '2026-01-01') returning id",
+            Long.class);
+    String insert =
+        "insert into price_surcharge (price_list_id, code, type, amount, amount_kind, vat_rate)"
+            + " values (?, ?, ?, 10, 'PER_NIGHT', 19)";
+    jdbc.update(insert, listId, "A", "EXTRA_BED");
+    assertThatThrownBy(() -> jdbc.update(insert, listId, "B", "SINGLE_USE"))
+        .isInstanceOf(DataIntegrityViolationException.class);
+    assertThatThrownBy(() -> jdbc.update(insert, listId, "C", "HELD_BED"))
+        .isInstanceOf(DataIntegrityViolationException.class);
+  }
+
+  @Test
+  void packageKindAndAddonTypeAreChecked() {
+    jdbc.update("insert into package (code, name, kind, addon_type) values ('K1', 'K1', 'ADDON', 'UPGRADE')");
+    assertThatThrownBy(
+            () ->
+                jdbc.update(
+                    "insert into package (code, name, kind, addon_type) values ('K2', 'K2', 'STANDARD', 'UPGRADE')"))
+        .isInstanceOf(DataIntegrityViolationException.class);
+    assertThatThrownBy(
+            () -> jdbc.update("insert into package (code, name, kind) values ('K3', 'K3', 'OTHER')"))
+        .isInstanceOf(DataIntegrityViolationException.class);
+  }
+
+  private List<String> columns(String table) {
+    return jdbc.queryForList(
+        "select column_name from information_schema.columns where table_name = ?", String.class, table);
   }
 
   @Test
