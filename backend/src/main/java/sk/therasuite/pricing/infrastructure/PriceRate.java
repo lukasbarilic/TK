@@ -17,6 +17,52 @@ public class PriceRate extends BaseEntity {
   private BigDecimal extraBedAmount;
   private String unit;
   private Integer nights;
+  private BigDecimal vatRate;
+
+  protected PriceRate() {}
+
+  public PriceRate(
+      Long priceSeasonId,
+      Long roomCategoryId,
+      Long packageId,
+      Integer occupancy,
+      BigDecimal amount,
+      BigDecimal extraBedAmount,
+      String unit,
+      Integer nights,
+      BigDecimal vatRate) {
+    apply(
+        priceSeasonId,
+        roomCategoryId,
+        packageId,
+        occupancy,
+        amount,
+        extraBedAmount,
+        unit,
+        nights,
+        vatRate);
+  }
+
+  public void apply(
+      Long priceSeasonId,
+      Long roomCategoryId,
+      Long packageId,
+      Integer occupancy,
+      BigDecimal amount,
+      BigDecimal extraBedAmount,
+      String unit,
+      Integer nights,
+      BigDecimal vatRate) {
+    this.priceSeasonId = priceSeasonId;
+    this.roomCategoryId = roomCategoryId;
+    this.packageId = packageId;
+    this.occupancy = occupancy;
+    this.amount = amount;
+    this.extraBedAmount = extraBedAmount;
+    this.unit = unit;
+    this.nights = nights;
+    this.vatRate = vatRate;
+  }
 
   public Long getPriceSeasonId() {
     return priceSeasonId;
@@ -48,5 +94,9 @@ public class PriceRate extends BaseEntity {
 
   public Integer getNights() {
     return nights;
+  }
+
+  public BigDecimal getVatRate() {
+    return vatRate;
   }
 }

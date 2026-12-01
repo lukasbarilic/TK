@@ -18,6 +18,42 @@ public class PricePackage extends BaseEntity {
   private String addonType;
   private boolean active;
 
+  protected PricePackage() {}
+
+  public PricePackage(
+      String code,
+      String name,
+      String boardType,
+      int proceduresPerDay,
+      Integer minNights,
+      Integer maxNights,
+      String kind,
+      String addonType,
+      boolean active) {
+    apply(code, name, boardType, proceduresPerDay, minNights, maxNights, kind, addonType, active);
+  }
+
+  public void apply(
+      String code,
+      String name,
+      String boardType,
+      int proceduresPerDay,
+      Integer minNights,
+      Integer maxNights,
+      String kind,
+      String addonType,
+      boolean active) {
+    this.code = code;
+    this.name = name;
+    this.boardType = boardType;
+    this.proceduresPerDay = proceduresPerDay;
+    this.minNights = minNights;
+    this.maxNights = maxNights;
+    this.kind = kind;
+    this.addonType = addonType;
+    this.active = active;
+  }
+
   public String getCode() {
     return code;
   }

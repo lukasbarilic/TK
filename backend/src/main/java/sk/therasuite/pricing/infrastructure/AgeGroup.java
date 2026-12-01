@@ -13,6 +13,19 @@ public class AgeGroup extends BaseEntity {
   private int ageFrom;
   private Integer ageTo;
 
+  protected AgeGroup() {}
+
+  public AgeGroup(String code, String name, int ageFrom, Integer ageTo) {
+    apply(code, name, ageFrom, ageTo);
+  }
+
+  public void apply(String code, String name, int ageFrom, Integer ageTo) {
+    this.code = code;
+    this.name = name;
+    this.ageFrom = ageFrom;
+    this.ageTo = ageTo;
+  }
+
   public String getCode() {
     return code;
   }
