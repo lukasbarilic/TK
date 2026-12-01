@@ -50,6 +50,18 @@ public class ReservationPriceService {
   private static final Set<String> OPEN = Set.of("RESERVED", "CHECKED_IN");
   private static final String MANUAL = "MANUAL";
 
+  /**
+   * Zmenené vstupy pre výpočet „čo ak“ a preceňovanie; {@code null} znamená vstup karty bez zmeny.
+   *
+   * @param currentPriceLists oceniť všetky noci aktuálnymi cenníkmi (bez garancie pôvodného)
+   */
+  public record WhatIf(
+      String promoCode,
+      List<PriceRequest.PackageAssignment> packages,
+      boolean currentPriceLists) {
+    static final WhatIf NONE = new WhatIf(null, null, false);
+  }
+
   private final PriceInputQueries inputs;
   private final ReservationPriceRepository prices;
   private final ReservationPriceLineRepository lines;
@@ -96,7 +108,7 @@ public class ReservationPriceService {
     if (price.isLocked()) {
       return;
     }
-    apply(card, price, existed);
+    apply(card, price, existed, WhatIf.NONE, false);
     if (CLOSED.contains(card.status())) {
       close(card, price);
     }
@@ -120,7 +132,7 @@ public class ReservationPriceService {
     if (card == null || price == null) {
       throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Karta nemá kalkuláciu ceny.");
     }
-    apply(card, price, true);
+    apply(card, price, true, WhatIf.NONE, false);
     if (price.isLocked()) {
       days.deleteAll(days.findByReservationPriceIdOrderById(price.getId()));
       days.flush();
@@ -128,17 +140,158 @@ public class ReservationPriceService {
     }
   }
 
+  // ---------------------------------------------------------------- REST API (kap. 8)
+
+  /** Uložená kalkulácia karty (PRICE_VIEW). */
+  @Transactional(readOnly = true)
+  public PriceView view(long reservationId) {
+    permissions.require(Permissions.PRICE_VIEW);
+    requireCard(reservationId);
+    ReservationPrice price = requirePrice(reservationId);
+    return PriceView.of(price, lines.findByReservationPriceIdOrderById(price.getId()));
+  }
+
+  /**
+   * „Čo ak“: výpočet so zmenenými vstupmi bez uloženia a rozdiel oproti uloženej cene
+   * (PRICE_VIEW).
+   */
+  @Transactional(readOnly = true)
+  public PriceView.Comparison preview(long reservationId, WhatIf whatIf) {
+    permissions.require(Permissions.PRICE_VIEW);
+    return compare(reservationId, whatIf);
+  }
+
+  /** Prepočet zmenených a chýbajúcich riadkov, aj pri neaktuálnej cene (PRICE_EDIT). */
+  @AuditedOperation(operation = "PRICE_RECALCULATE")
+  @Transactional
+  public PriceView recalculateOnRequest(long reservationId) {
+    permissions.require(Permissions.PRICE_EDIT);
+    CardRow card = requireCard(reservationId);
+    entityManager.flush();
+    boolean existed = prices.findByReservationId(reservationId).isPresent();
+    ReservationPrice price = existingOrNew(reservationId);
+    requireUnlocked(price);
+    apply(card, price, existed, WhatIf.NONE, false);
+    return PriceView.of(price, lines.findByReservationPriceIdOrderById(price.getId()));
+  }
+
+  /**
+   * Zámerné preceňovanie podľa aktuálnych cenníkov (PRICE_OVERRIDE). Vráti nový stav a rozdiel
+   * oproti pôvodnému súčtu; chyba výpočtu (napr. chýbajúca sadzba) nič nezmení.
+   */
+  @AuditedOperation(operation = "PRICE_REPRICE")
+  @Transactional
+  public PriceView.Comparison reprice(long reservationId) {
+    permissions.require(Permissions.PRICE_OVERRIDE);
+    CardRow card = requireCard(reservationId);
+    entityManager.flush();
+    ReservationPrice price = requirePrice(reservationId);
+    requireUnlocked(price);
+    BigDecimal previous = price.getTotal();
+    apply(card, price, true, new WhatIf(null, null, true), true);
+    PriceView view = PriceView.of(price, lines.findByReservationPriceIdOrderById(price.getId()));
+    return new PriceView.Comparison(view, previous, view.total().subtract(previous));
+  }
+
+  /** Zamknutie ceny; už zamknutú cenu nemení (PRICE_OVERRIDE). */
+  @AuditedOperation(operation = "PRICE_LOCK")
+  @Transactional
+  public PriceView lock(long reservationId) {
+    permissions.require(Permissions.PRICE_OVERRIDE);
+    requireCard(reservationId);
+    ReservationPrice price = requirePrice(reservationId);
+    if (!price.isLocked()) {
+      price.lock(Instant.now(), currentUserId().orElse(null));
+      prices.saveAndFlush(price);
+    }
+    return PriceView.of(price, lines.findByReservationPriceIdOrderById(price.getId()));
+  }
+
+  /** Odomknutie ceny (PRICE_OVERRIDE); nezamknutú cenu nemení. */
+  @AuditedOperation(operation = "PRICE_UNLOCK")
+  @Transactional
+  public PriceView unlock(long reservationId) {
+    permissions.require(Permissions.PRICE_OVERRIDE);
+    requireCard(reservationId);
+    ReservationPrice price = requirePrice(reservationId);
+    if (price.isLocked()) {
+      price.unlock();
+      prices.saveAndFlush(price);
+    }
+    return PriceView.of(price, lines.findByReservationPriceIdOrderById(price.getId()));
+  }
+
+  /** Zmena vstupov ceny (krytie, balíky, ručné riadky) je na zamknutej cene zakázaná. */
+  public void requireUnlocked(long reservationId) {
+    prices.findByReservationId(reservationId).ifPresent(this::requireUnlocked);
+  }
+
+  private void requireUnlocked(ReservationPrice price) {
+    if (price.isLocked()) {
+      throw new ApiException(
+          HttpStatus.CONFLICT, "PRICE_LOCKED", "Cena karty je zamknutá. Najprv ju odomknite.");
+    }
+  }
+
+  private PriceView.Comparison compare(long reservationId, WhatIf whatIf) {
+    CardRow card = requireCard(reservationId);
+    ReservationPrice stored = prices.findByReservationId(reservationId).orElse(null);
+    List<ReservationPriceLine> all =
+        stored == null ? List.of() : lines.findByReservationPriceIdOrderById(stored.getId());
+    List<ReservationPriceLine> existing =
+        all.stream().filter(l -> !MANUAL.equals(l.getKind())).toList();
+    List<ReservationPriceLine> manual =
+        all.stream().filter(l -> MANUAL.equals(l.getKind())).toList();
+    PriceResult result;
+    try {
+      result = calculate(card, existing, stored != null, whatIf);
+    } catch (PricingException e) {
+      throw PriceView.error(e);
+    }
+    PriceView view =
+        PriceView.of(reservationId, result, manual, stored != null && stored.isLocked());
+    BigDecimal previous = stored == null ? BigDecimal.ZERO : stored.getTotal();
+    return new PriceView.Comparison(view, previous, view.total().subtract(previous));
+  }
+
+  private CardRow requireCard(long reservationId) {
+    CardRow card = inputs.card(reservationId);
+    if (card == null) {
+      throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Karta neexistuje.");
+    }
+    return card;
+  }
+
+  private ReservationPrice requirePrice(long reservationId) {
+    return prices
+        .findByReservationId(reservationId)
+        .orElseThrow(
+            () ->
+                new ApiException(
+                    HttpStatus.NOT_FOUND, "NOT_FOUND", "Karta nemá kalkuláciu ceny."));
+  }
+
+  private ReservationPrice existingOrNew(long reservationId) {
+    return prices
+        .findByReservationId(reservationId)
+        .orElseGet(() -> prices.saveAndFlush(new ReservationPrice(reservationId)));
+  }
+
   // ---------------------------------------------------------------- prepočet
 
-  private void apply(CardRow card, ReservationPrice price, boolean existed) {
+  private void apply(
+      CardRow card, ReservationPrice price, boolean existed, WhatIf whatIf, boolean failOnError) {
     List<ReservationPriceLine> existing =
         lines.findByReservationPriceIdOrderById(price.getId()).stream()
             .filter(l -> !MANUAL.equals(l.getKind()))
             .toList();
     PriceResult result;
     try {
-      result = calculate(card, existing, existed);
+      result = calculate(card, existing, existed, whatIf);
     } catch (PricingException e) {
+      if (failOnError) {
+        throw PriceView.error(e);
+      }
       price.setStale(true);
       prices.save(price);
       return;
@@ -159,7 +312,7 @@ public class ReservationPriceService {
   }
 
   private PriceResult calculate(
-      CardRow card, List<ReservationPriceLine> existing, boolean shorteningAllowed) {
+      CardRow card, List<ReservationPriceLine> existing, boolean shorteningAllowed, WhatIf whatIf) {
     List<PriceRequest.Guest> guests = inputs.guests(card.id());
     List<PriceRequest.Stay> stays =
         StayGuestAssigner.assign(
@@ -173,14 +326,15 @@ public class ReservationPriceService {
             card.createdDate(),
             guests,
             stays,
-            inputs.packages(card.id()),
+            whatIf.packages() != null ? whatIf.packages() : inputs.packages(card.id()),
             inputs.coverages(card.id()),
-            card.promoCode(),
+            whatIf.promoCode() != null ? whatIf.promoCode() : card.promoCode(),
             card.earlyCheckIn(),
             card.lateCheckOut(),
             OPEN.contains(card.status()),
             shorteningAllowed);
-    Map<LocalDate, Long> pinned = pinnedPriceLists(card, existing);
+    Map<LocalDate, Long> pinned =
+        whatIf.currentPriceLists() ? Map.of() : pinnedPriceLists(card, existing);
     List<PriceData.PriceList> loaded = inputs.priceLists(new HashSet<>(pinned.values()));
     PriceData data =
         new PriceData(
