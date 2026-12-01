@@ -13,5 +13,13 @@ export const queryKeys = {
   price: (reservationId: number) => ['price', reservationId] as const,
   coverage: (reservationId: number, guestId: number) => ['price', reservationId, 'coverage', guestId] as const,
   reservationPackages: (reservationId: number) => ['price', reservationId, 'packages'] as const,
+  priceLists: ['price-lists'] as const,
+  priceList: (id: number, part: string) => ['price-lists', id, part] as const,
+  pricingPackages: ['pricing', 'packages'] as const,
+  pricingPackageItems: (id: number) => ['pricing', 'packages', id, 'items'] as const,
+  pricingCoverage: (payerId: number) => ['pricing', 'coverage', payerId] as const,
+  pricingAgeGroups: ['pricing', 'age-groups'] as const,
+  pricingCategories: ['pricing', 'room-categories'] as const,
+  pricingPayers: ['pricing', 'payers'] as const,
   preference: (key: string) => ['preference', key] as const,
 };

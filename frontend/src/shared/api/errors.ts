@@ -14,6 +14,7 @@ export interface ProblemDetail {
   warnings?: string[];
   fieldViolations?: FieldViolation[];
   lockedUntil?: string; // ISO čas odomknutia účtu (423 ACCOUNT_LOCKED), ak ho server vráti
+  problems?: string[]; // zoznam problémov (409 pri aktivácii cenníka)
 }
 
 export class ApiError extends Error {
@@ -26,6 +27,7 @@ export class ApiError extends Error {
   fieldViolations: FieldViolation[];
   auditEventId?: string;
   lockedUntil?: string;
+  problems: string[];
 
   constructor(status: number, problem: ProblemDetail = {}, auditEventId?: string) {
     super(problem.title ?? problem.detail ?? `HTTP ${status}`);
@@ -39,6 +41,7 @@ export class ApiError extends Error {
     this.fieldViolations = problem.fieldViolations ?? [];
     this.auditEventId = auditEventId;
     this.lockedUntil = problem.lockedUntil;
+    this.problems = problem.problems ?? [];
   }
 }
 
@@ -70,6 +73,7 @@ export function parseProblemDetail(json: unknown): ProblemDetail {
       : undefined,
     fieldViolations: violations,
     lockedUntil: str(json.lockedUntil),
+    problems: Array.isArray(json.problems) ? json.problems.filter((x): x is string => typeof x === 'string') : undefined,
   };
 }
 

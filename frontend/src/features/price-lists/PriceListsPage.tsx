@@ -1,0 +1,33 @@
+import { Alert, Stack, Tabs, Title } from '@mantine/core';
+import { useTranslation } from 'react-i18next';
+import { useConnection } from '../../shared/offline';
+import { AgeGroupsTab } from './AgeGroupsTab';
+import { CoverageTab } from './CoverageTab';
+import { PackagesTab } from './PackagesTab';
+import { PriceListsTab } from './PriceListsTab';
+
+/** Správa cenotvorby pre Obchodné oddelenie (HLD-cenotvorba kap. 8). Len online; prístup stráži `PRICE_LIST_EDIT` v routeri. */
+export function PriceListsPage() {
+  const { t } = useTranslation();
+  const { canWrite } = useConnection();
+  return (
+    <Stack data-testid="price-lists-page">
+      <Title order={2}>{t('priceAdmin.title')}</Title>
+      {!canWrite && <Alert color="orange" data-testid="price-offline">{t('priceAdmin.offline')}</Alert>}
+      {canWrite && (
+        <Tabs defaultValue="lists" keepMounted={false}>
+          <Tabs.List>
+            <Tabs.Tab value="lists">{t('priceAdmin.tabs.lists')}</Tabs.Tab>
+            <Tabs.Tab value="packages">{t('priceAdmin.tabs.packages')}</Tabs.Tab>
+            <Tabs.Tab value="coverage">{t('priceAdmin.tabs.coverage')}</Tabs.Tab>
+            <Tabs.Tab value="ageGroups">{t('priceAdmin.tabs.ageGroups')}</Tabs.Tab>
+          </Tabs.List>
+          <Tabs.Panel value="lists" pt="md"><PriceListsTab /></Tabs.Panel>
+          <Tabs.Panel value="packages" pt="md"><PackagesTab /></Tabs.Panel>
+          <Tabs.Panel value="coverage" pt="md"><CoverageTab /></Tabs.Panel>
+          <Tabs.Panel value="ageGroups" pt="md"><AgeGroupsTab /></Tabs.Panel>
+        </Tabs>
+      )}
+    </Stack>
+  );
+}

@@ -41,6 +41,14 @@ describe('parseProblemDetail', () => {
   });
 });
 
+describe('problems z odpovede (aktivácia cenníka)', () => {
+  it('zoznam problémov sa prečíta, neplatné položky sa ignorujú', () => {
+    const e = toApiError(409, { code: 'PRICE_LIST_INCOMPLETE', problems: ['Chýba sadzba.', 5, null] });
+    expect(e.problems).toEqual(['Chýba sadzba.']);
+    expect(toApiError(409, {}).problems).toEqual([]);
+  });
+});
+
 describe('ApiError', () => {
   it('má predvolené prázdne hodnoty', () => {
     const e = new ApiError(500);
