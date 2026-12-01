@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { WriteAction } from '../../shared/offline';
+import { ClientTotal, CoverageEditModal, GuestCoverageLabel, usePrice } from '../../shared/pricing';
 import { diffDays } from '../../shared/time';
 import { GuestEditModal } from './GuestEditModal';
 import { ReservationEditModal } from './ReservationEditModal';
@@ -39,12 +40,18 @@ export function ReservationSidePanel({
   d,
   canSeeContacts,
   canEdit = false,
+  canViewPrice = false,
+  canEditPrice = false,
   renderCheckIn,
 }: {
   d: ReservationDetail;
   canSeeContacts: boolean;
   /** `RESERVATION_EDIT`: úprava termínu a príznakov karty, s kontaktmi aj oprava údajov hosťa. */
   canEdit?: boolean;
+  /** `PRICE_VIEW`: krytie hostí a súčet klienta. */
+  canViewPrice?: boolean;
+  /** `PRICE_EDIT`: úprava krytia hosťa. */
+  canEditPrice?: boolean;
   renderCheckIn?: (card: ReservationDetail, onClose: () => void) => ReactNode;
 }) {
   const { t, i18n } = useTranslation();
@@ -52,6 +59,8 @@ export function ReservationSidePanel({
   const [checkingIn, setCheckingIn] = useState(false);
   const [editingClientId, setEditingClientId] = useState<number | null>(null);
   const [editingCard, setEditingCard] = useState(false);
+  const [coverageGuestId, setCoverageGuestId] = useState<number | null>(null);
+  const price = usePrice(d.id, canViewPrice);
   const guests = activeGuests(d);
   const main = primaryOf(d);
   const others = guests.filter((g) => g !== main);
@@ -75,6 +84,27 @@ export function ReservationSidePanel({
         {canSeeContacts && (g.email || g.phone) && (
           <Text size="xs" c={MUTED} data-testid="guest-contact">{[g.email, g.phone].filter(Boolean).join(', ')}</Text>
         )}
+        {canViewPrice && (
+          <GuestCoverageLabel
+            price={price.data}
+            guestId={g.id}
+            muted={MUTED}
+            action={
+              canEditPrice && g.id !== undefined && price.data ? (
+                <WriteAction>
+                  <Button
+                    size="compact-xs"
+                    variant="subtle"
+                    aria-label={t('price.coverage.editFor', { name: `${g.lastName ?? ''} ${g.firstName ?? ''}`.trim() })}
+                    onClick={() => setCoverageGuestId(g.id as number)}
+                  >
+                    {t('price.coverage.edit')}
+                  </Button>
+                </WriteAction>
+              ) : undefined
+            }
+          />
+        )}
       </Stack>
       {canEdit && canSeeContacts && g.clientId !== undefined && (
         <WriteAction>
@@ -93,6 +123,7 @@ export function ReservationSidePanel({
   );
   // hosť sa hľadá v aktuálnych dátach karty, aby dialóg po obnovení dostal novú `clientVersion`
   const editing: ReservationGuest | undefined = guests.find((g) => g.clientId === editingClientId);
+  const coverageGuest = guests.find((g) => g.id === coverageGuestId);
 
   return (
     <Paper withBorder p="md" radius="md" bg="gray.0" data-testid="reservation-side-panel" component="aside" aria-label={t('reservations.sidePanel')}>
@@ -102,6 +133,17 @@ export function ReservationSidePanel({
           {main && guestRow(main, true)}
           {others.map((g) => guestRow(g, false))}
           {editing && <GuestEditModal guest={editing} onClose={() => setEditingClientId(null)} />}
+          {coverageGuest && (
+            <CoverageEditModal
+              reservationId={d.id as number}
+              guestId={coverageGuest.id as number}
+              guestName={`${coverageGuest.lastName ?? ''} ${coverageGuest.firstName ?? ''}`.trim()}
+              defaultFrom={d.arrivalDate}
+              defaultTo={d.departureDate}
+              onClose={() => setCoverageGuestId(null)}
+            />
+          )}
+          {canViewPrice && <ClientTotal reservationId={d.id} canView muted={MUTED} />}
         </Section>
 
         <Section

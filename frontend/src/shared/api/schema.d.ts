@@ -4,6 +4,46 @@
  */
 
 export interface paths {
+    "/api/reservations/{id}/price": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never };
+        get: { parameters: { query?: never; header?: never; path: { id: number; }; cookie?: never }; requestBody?: never; responses: { 200: { headers: { [name: string]: unknown }; content: { "*/*": components["schemas"]["PriceView"] } } } };
+        put?: never;
+        post?: never;
+        delete?: never;
+        patch?: never;
+    };
+    "/api/reservations/{id}/price/preview": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never };
+        get?: never;
+        put?: never;
+        post: { parameters: { query?: never; header?: never; path: { id: number; }; cookie?: never }; requestBody?: { content?: { "application/json": components["schemas"]["PriceWhatIf"] } }; responses: { 200: { headers: { [name: string]: unknown }; content: { "*/*": components["schemas"]["PriceComparison"] } } } };
+        delete?: never;
+        patch?: never;
+    };
+    "/api/reservations/{id}/price/recalculate": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never };
+        get?: never;
+        put?: never;
+        post: { parameters: { query?: never; header?: never; path: { id: number; }; cookie?: never }; requestBody?: never; responses: { 200: { headers: { [name: string]: unknown }; content: { "*/*": components["schemas"]["PriceView"] } } } };
+        delete?: never;
+        patch?: never;
+    };
+    "/api/reservations/{id}/guests/{guestId}/coverage": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never };
+        get: { parameters: { query?: never; header?: never; path: { id: number; guestId: number; }; cookie?: never }; requestBody?: never; responses: { 200: { headers: { [name: string]: unknown }; content: { "*/*": components["schemas"]["CoverageView"] } } } };
+        put: { parameters: { query?: never; header?: never; path: { id: number; guestId: number; }; cookie?: never }; requestBody?: { content: { "application/json": components["schemas"]["CoverageCommand"] } }; responses: { 200: { headers: { [name: string]: unknown }; content: { "*/*": components["schemas"]["CoverageView"] } } } };
+        post?: never;
+        delete: { parameters: { query?: never; header?: never; path: { id: number; guestId: number; }; cookie?: never }; requestBody?: never; responses: { 204: { headers: { [name: string]: unknown }; content?: never } } };
+        patch?: never;
+    };
+    "/api/reservations/{id}/packages": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never };
+        get: { parameters: { query?: never; header?: never; path: { id: number; }; cookie?: never }; requestBody?: never; responses: { 200: { headers: { [name: string]: unknown }; content: { "*/*": components["schemas"]["ReservationPackageView"][] } } } };
+        put: { parameters: { query?: never; header?: never; path: { id: number; }; cookie?: never }; requestBody?: { content: { "application/json": components["schemas"]["ReservationPackagesCommand"] } }; responses: { 200: { headers: { [name: string]: unknown }; content: { "*/*": components["schemas"]["ReservationPackageView"][] } } } };
+        post?: never;
+        delete?: never;
+        patch?: never;
+    };
     "/api/me/preferences/{key}": {
         parameters: {
             query?: never;
@@ -888,6 +928,119 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        PriceLineView: {
+            /** Format: int64 */
+            id?: number;
+            kind?: string;
+            /** Format: int64 */
+            stayId?: number;
+            /** Format: int64 */
+            guestId?: number;
+            /** Format: date */
+            dateFrom?: string;
+            /** Format: date */
+            dateTo?: string;
+            /** Format: int32 */
+            nights?: number;
+            unitAmount?: number;
+            amount?: number;
+            /** Format: int64 */
+            payerId?: number;
+            /** Format: int64 */
+            priceListId?: number;
+            provisional?: boolean;
+            /** Format: int64 */
+            packageId?: number;
+            vatRate?: number;
+            source?: string;
+            note?: string;
+        };
+        PriceWarningView: {
+            code?: string;
+            /** Format: int64 */
+            guestId?: number;
+            /** Format: date */
+            date?: string;
+        };
+        PriceView: {
+            /** Format: int64 */
+            reservationId?: number;
+            stale?: boolean;
+            locked?: boolean;
+            /** Format: date-time */
+            calculatedAt?: string;
+            total?: number;
+            totalClient?: number;
+            totalPayer?: number;
+            lines?: components["schemas"]["PriceLineView"][];
+            warnings?: components["schemas"]["PriceWarningView"][];
+        };
+        PriceComparison: {
+            price?: components["schemas"]["PriceView"];
+            previousTotal?: number;
+            difference?: number;
+        };
+        PricePreviewPackage: {
+            /** Format: int64 */
+            guestId?: number;
+            /** Format: int64 */
+            packageId: number;
+            /** Format: date */
+            dateFrom: string;
+            /** Format: date */
+            dateTo: string;
+        };
+        PriceWhatIf: {
+            promoCode?: string;
+            packages?: components["schemas"]["PricePreviewPackage"][];
+            currentPriceLists?: boolean;
+        };
+        CoverageView: {
+            /** Format: int64 */
+            guestId?: number;
+            /** Format: int64 */
+            payerId?: number;
+            approvalNo?: string;
+            /** Format: date */
+            dateFrom?: string;
+            /** Format: date */
+            dateTo?: string;
+        };
+        CoverageCommand: {
+            /** Format: int64 */
+            payerId: number;
+            approvalNo?: string;
+            /** Format: date */
+            dateFrom: string;
+            /** Format: date */
+            dateTo: string;
+        };
+        ReservationPackageView: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            guestId?: number;
+            /** Format: int64 */
+            packageId?: number;
+            /** Format: date */
+            dateFrom?: string;
+            /** Format: date */
+            dateTo?: string;
+            source?: string;
+        };
+        ReservationPackageItem: {
+            /** Format: int64 */
+            guestId?: number;
+            /** Format: int64 */
+            packageId: number;
+            /** Format: date */
+            dateFrom: string;
+            /** Format: date */
+            dateTo: string;
+        };
+        ReservationPackagesCommand: {
+            packages: components["schemas"]["ReservationPackageItem"][];
+        };
         JsonNode: {
             empty?: boolean;
             array?: boolean;

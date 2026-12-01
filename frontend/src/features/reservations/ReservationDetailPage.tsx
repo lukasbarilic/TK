@@ -10,6 +10,7 @@ import { ApiError } from '../../shared/api/errors';
 import { DataAge, WriteAction } from '../../shared/offline';
 import { putLocal } from '../../shared/offline';
 import { DS } from '../../shared/offline/datasets';
+import { PriceSection } from '../../shared/pricing';
 import { hasPermissionCode } from '../../shared/offline/scope';
 import type { components } from '../../shared/api/schema';
 import { StatusButtons, useStatusActions } from '../../shared/status';
@@ -36,6 +37,8 @@ export function ReservationDetailPage({
 
   const d = card.data && !card.data.empty ? card.data.data : undefined;
   const canEdit = hasPermissionCode(me, 'RESERVATION_EDIT');
+  const canViewPrice = hasPermissionCode(me, 'PRICE_VIEW');
+  const canEditPrice = hasPermissionCode(me, 'PRICE_EDIT');
 
   return (
     <Paper withBorder p="md" radius="lg" bg="white" data-testid="reservation-detail">
@@ -56,11 +59,17 @@ export function ReservationDetailPage({
       {card.data && !card.data.empty && d && (
         <Grid gap="lg">
           <Grid.Col span={{ base: 12, md: 4 }}>
-            <ReservationSidePanel d={d} canSeeContacts={canSeeContacts} canEdit={canEdit} renderCheckIn={renderCheckIn} />
+            <ReservationSidePanel d={d} canSeeContacts={canSeeContacts} canEdit={canEdit} canViewPrice={canViewPrice} canEditPrice={canEditPrice} renderCheckIn={renderCheckIn} />
           </Grid.Col>
           <Grid.Col span={{ base: 12, md: 8 }}>
             <Stack gap="md">
               <DataAge source={card.data.source} syncedAt={card.data.syncedAt} />
+              <PriceSection
+                reservationId={id}
+                canView={canViewPrice}
+                canEdit={canEditPrice}
+                guests={(d.guests ?? []).flatMap((g) => (g.id === undefined ? [] : [{ id: g.id, name: `${g.lastName ?? ''} ${g.firstName ?? ''}`.trim() }]))}
+              />
               <NotePanel d={d} canEdit={canEdit} />
               <CommentsPanel d={d} canEdit={canEdit} />
             </Stack>

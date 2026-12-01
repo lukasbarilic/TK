@@ -31,11 +31,11 @@ const Probe = () => {
   );
 };
 
-function renderPanel(canOpenCard: boolean) {
+function renderPanel(canOpenCard: boolean, canViewPrice = false) {
   return renderWithProviders(
     <MemoryRouter initialEntries={['/plan']}>
       <Routes>
-        <Route path="/plan" element={<StayPanel bar={stay} roomLabel="ALF 101" bedLabel="1" canOpenCard={canOpenCard} onClose={() => undefined} />} />
+        <Route path="/plan" element={<StayPanel bar={stay} roomLabel="ALF 101" bedLabel="1" canOpenCard={canOpenCard} canViewPrice={canViewPrice} onClose={() => undefined} />} />
         <Route path="/reservations/:id" element={<Probe />} />
       </Routes>
     </MemoryRouter>,
@@ -71,6 +71,16 @@ describe('StayPanel – odkaz na kartu', () => {
     server.use(http.get('/api/reservations/:id', () => HttpResponse.json({ ...sampleCard, exclusiveRoomUse: true })));
     renderPanel(true);
     expect(await screen.findByTestId('panel-exclusive')).toHaveTextContent('Výhradné užívanie izby');
+  });
+
+  it('s oprávnením na cenu ukáže súčet klienta, inak nie', async () => {
+    server.use(http.get('/api/reservations/912/price', () => HttpResponse.json({ reservationId: 912, total: 336, totalClient: 0, totalPayer: 336, lines: [] })));
+    const first = renderPanel(true, true);
+    expect(await screen.findByTestId('client-total')).toHaveTextContent(/0,00\s*€/);
+    first.unmount();
+    renderPanel(true, false);
+    await screen.findByRole('link', { name: /R-2026-0912/ });
+    expect(screen.queryByTestId('client-total')).toBeNull();
   });
 
   it('bez výhradného užívania izby štítok nie je', async () => {
