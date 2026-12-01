@@ -12,6 +12,8 @@ export type CreateCardBody = Omit<CreateWithStayBody, 'bedId' | 'extraBed' | 'co
 
 export interface CreatedCard {
   reservationId: number;
+  /** ID hostí karty v poradí odoslania (hlavný hosť prvý) – potrebné na uloženie krytia pacienta. */
+  guestIds: number[];
   /** `X-Audit-Event-Id` – vlastná živá udalosť s týmto ID sa nespracuje druhýkrát. */
   auditEventId?: number;
 }
@@ -21,6 +23,8 @@ const auditId = (headers: Record<string, string>): number | undefined => {
   const n = Number(raw);
   return raw && Number.isFinite(n) ? n : undefined;
 };
+
+const guestIds = (guests: { id?: number }[] | undefined): number[] => (guests ?? []).map((g) => g.id as number);
 
 /** Vyhľadanie existujúceho klienta (`RESERVATION_EDIT`); bez kontaktov. */
 export const searchClients = async (q: string): Promise<ClientItem[]> =>
@@ -36,11 +40,11 @@ export const loadAvailable = async (from: string, to: string, categoryId: number
 /** „Uložiť len kartu“: `POST /api/reservations`. */
 export async function createCard(body: CreateCardBody): Promise<CreatedCard> {
   const res = await apiCall('post', '/api/reservations', { body: body as unknown as components['schemas']['CreateRequest'] });
-  return { reservationId: res.data.id as number, auditEventId: auditId(res.headers) };
+  return { reservationId: res.data.id as number, guestIds: guestIds(res.data.guests), auditEventId: auditId(res.headers) };
 }
 
 /** „Uložiť a prideliť lôžko“: `POST /api/reservations/with-stay` (jedna transakcia – pri chybe sa nezaloží ani karta). */
 export async function createCardWithStay(body: CreateWithStayBody): Promise<CreatedCard & { roomId?: number }> {
   const res = await apiCall('post', '/api/reservations/with-stay', { body });
-  return { reservationId: res.data.reservation.id as number, roomId: res.data.stay.roomId, auditEventId: auditId(res.headers) };
+  return { reservationId: res.data.reservation.id as number, guestIds: guestIds(res.data.reservation.guests), roomId: res.data.stay.roomId, auditEventId: auditId(res.headers) };
 }

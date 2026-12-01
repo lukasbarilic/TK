@@ -1,15 +1,18 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Alert, Badge, Button, Checkbox, Group, Loader, Modal, NativeSelect, Paper, Radio, Stack, Text, Textarea, TextInput, Title } from '@mantine/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useDebouncedValue } from '@mantine/hooks';
 import { useEffect, useRef, useState } from 'react';
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { errorText } from '../../shared/api/errorText';
 import { ApiError } from '../../shared/api/errors';
+import { loadInsurers, quotePrice, saveCoverage, type QuoteBody } from '../../shared/api/pricing';
 import type { components } from '../../shared/api/schema';
 import { markEventHandled, useConnection, WriteAction } from '../../shared/offline';
 import { readOrigin, type NavState } from '../../shared/navigation/origin';
+import { hasPermissionCode } from '../../shared/offline/scope';
 import { addDays } from '../../shared/time';
 import { ConfirmWarningsDialog } from '../../shared/ui/ConfirmWarningsDialog';
 import { PageHeader } from '../../shared/ui/PageHeader';
@@ -22,7 +25,8 @@ import {
   searchClients,
   type CreateCardBody,
 } from './newReservationApi';
-import { nightsBetween, reservationFormSchema, type ReservationForm } from './newReservationSchema';
+import { NewReservationQuote } from './NewReservationQuote';
+import { isAdultAt, nightsBetween, reservationFormSchema, type ReservationForm } from './newReservationSchema';
 
 type Me = components['schemas']['MeView'];
 
@@ -49,6 +53,7 @@ interface BedChoice {
   label: string;
 }
 
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const has = (me: Me | null | undefined, code: string) => (me?.permissions ?? []).some((p) => p.code === code);
 
 /** Prevedie `guests[0].lastName` zo servera na `guests.0.lastName`; neznáme polia vráti `undefined`. */
@@ -57,6 +62,7 @@ function formField(field: string): string | undefined {
   const g = /^guests\[(\d+)\]\.(\w+)$/.exec(field);
   if (g) return `guests.${g[1]}.${g[2]}`;
   if (field === 'bookedCategoryId') return 'categoryId';
+  if (field === 'payerId') return 'payerId';
   if (field === 'attendingDoctorId') return 'doctorId';
   return (FIELDS as readonly string[]).includes(field) ? field : field === 'payerId' ? 'payerId' : undefined;
 }
@@ -75,12 +81,19 @@ export function NewReservationPage({ me }: { me: Me | null | undefined }) {
   const prefill = (location.state as NewReservationState | null)?.prefill;
   const canAssign = has(me, 'STAY_CREATE');
   const canDoctor = has(me, 'DOCTOR_ASSIGN');
+  const canViewPrice = hasPermissionCode(me, 'PRICE_VIEW');
+  const canCoverage = hasPermissionCode(me, 'PRICE_EDIT');
 
   const form = useForm<ReservationForm>({
     resolver: zodResolver(reservationFormSchema),
     defaultValues: {
       guests: [],
       primaryIndex: 0,
+      patientIndex: -1,
+      insurerId: '',
+      approvalNo: '',
+      coverageFrom: '',
+      coverageTo: '',
       arrivalDate: prefill?.day ?? '',
       departureDate: prefill?.day ? addDays(prefill.day, 1) : '',
       categoryId: prefill?.categoryId ? String(prefill.categoryId) : '',
@@ -128,13 +141,56 @@ export function NewReservationPage({ me }: { me: Me | null | undefined }) {
     planned && available.data ? available.data.some((r) => r.freeBeds?.some((b) => b.id === planned.bedId)) : undefined;
   const categoryName = (categories.data ?? []).find((c) => c.id === categoryId)?.name;
 
+  // --- pacient, krytie a ponuka ceny ---
+  const insurers = useQuery({ queryKey: ['reservations', 'new', 'insurers'], queryFn: loadInsurers, enabled: canCoverage });
+  const coverageOn = canCoverage && v.patientIndex >= 0 && v.patientIndex < v.guests.length;
+  // Obdobie z potvrdenia je predvolene termín karty, kým ho recepcia sama neupraví.
+  const [coverageEdited, setCoverageEdited] = useState(false);
+  const { setValue } = form;
+  useEffect(() => {
+    if (!coverageOn || coverageEdited) return;
+    setValue('coverageFrom', v.arrivalDate);
+    setValue('coverageTo', v.departureDate);
+  }, [coverageOn, coverageEdited, v.arrivalDate, v.departureDate, setValue]);
+
+  const guestOrder = (x: ReservationForm) => [x.primaryIndex, ...x.guests.map((_, i) => i).filter((i) => i !== x.primaryIndex)];
+  const adultOk = v.guests.length > 0 && v.guests.some((g) => isAdultAt(g.birthDate, v.arrivalDate));
+  const receptionId = prefill?.receptionId ?? me?.defaultReceptionId;
+  const coverageReady = !coverageOn || (!!v.insurerId && nightsBetween(v.coverageFrom, v.coverageTo) > 0);
+  const quoteReady = canViewPrice && canWrite && receptionId !== undefined && datesOk && adultOk && coverageReady;
+  const quoteBody: QuoteBody | undefined =
+    quoteReady && receptionId !== undefined
+      ? {
+          receptionId,
+          categoryId,
+          dateFrom: v.arrivalDate,
+          dateTo: v.departureDate,
+          payerId: v.payerId ? Number(v.payerId) : undefined,
+          guests: guestOrder(v).map((i) => ({
+            birthDate: ISO_DAY.test(v.guests[i].birthDate) ? v.guests[i].birthDate : undefined,
+            coverage: coverageOn && i === v.patientIndex ? { payerId: Number(v.insurerId), dateFrom: v.coverageFrom, dateTo: v.coverageTo } : undefined,
+          })),
+          earlyCheckIn: v.earlyCheckIn,
+          lateCheckOut: v.lateCheckOut,
+        }
+      : undefined;
+  // Ponuka sa pýta až po krátkej pauze v písaní; kľúčom je serializované telo (stabilná identita).
+  const [quoteKey] = useDebouncedValue(quoteBody ? JSON.stringify(quoteBody) : '', 300);
+  const quote = useQuery({
+    queryKey: ['reservations', 'new', 'quote', quoteKey],
+    queryFn: () => quotePrice(JSON.parse(quoteKey) as QuoteBody),
+    enabled: quoteKey !== '' && quoteBody !== undefined,
+    retry: false,
+  });
+  const guestNames = guestOrder(v).map((i) => `${v.guests[i]?.firstName ?? ''} ${v.guests[i]?.lastName ?? ''}`.trim());
+
   // --- uloženie ---
   const [warnings, setWarnings] = useState<string[]>([]);
   const [pending, setPending] = useState<{ values: ReservationForm; withBed: boolean } | null>(null);
   const [error, setError2] = useState<string>();
 
   const toBody = (x: ReservationForm): CreateCardBody => {
-    const order = [x.primaryIndex, ...x.guests.map((_, i) => i).filter((i) => i !== x.primaryIndex)];
+    const order = guestOrder(x);
     return {
       arrivalDate: x.arrivalDate,
       departureDate: x.departureDate,
@@ -167,10 +223,22 @@ export function NewReservationPage({ me }: { me: Me | null | undefined }) {
   const save = useMutation({
     mutationFn: async (a: { values: ReservationForm; withBed: boolean; confirm: string[] }) => {
       const body = toBody(a.values);
-      if (a.withBed && bed) {
-        return createCardWithStay({ ...body, bedId: bed.bedId, extraBed: bed.extra, ...(a.confirm.length ? { confirm: a.confirm } : {}) });
+      const created =
+        a.withBed && bed
+          ? await createCardWithStay({ ...body, bedId: bed.bedId, extraBed: bed.extra, ...(a.confirm.length ? { confirm: a.confirm } : {}) })
+          : await createCard(body);
+      const x = a.values;
+      if (canCoverage && x.patientIndex >= 0 && x.insurerId) {
+        // Karta už existuje; ak krytie zlyhá, recepcia ho doplní na detaile karty, preto sa chyba nepropaguje.
+        const guestId = created.guestIds[guestOrder(x).indexOf(x.patientIndex)];
+        await saveCoverage(created.reservationId, guestId, {
+          payerId: Number(x.insurerId),
+          approvalNo: x.approvalNo.trim() || undefined,
+          dateFrom: x.coverageFrom,
+          dateTo: x.coverageTo,
+        }).catch(() => undefined);
       }
-      return createCard(body);
+      return created;
     },
     onSuccess: (res) => {
       setWarnings([]);
@@ -241,7 +309,7 @@ export function NewReservationPage({ me }: { me: Me | null | undefined }) {
       <form noValidate onSubmit={(e) => e.preventDefault()}>
         <Group align="flex-start" wrap="nowrap" gap="lg">
           <Stack gap="lg" style={{ flex: 1, minWidth: 0 }}>
-            <GuestsSection form={form} guests={guests} err={err} />
+            <GuestsSection form={form} guests={guests} err={err} canPatient={canCoverage} />
 
             <Stack gap="xs" data-testid="section-stay">
               <Title order={4}>{t('newReservation.stay')}</Title>
@@ -295,6 +363,31 @@ export function NewReservationPage({ me }: { me: Me | null | undefined }) {
                 <Checkbox label={t('newReservation.doNotMove')} {...register('doNotMove')} />
               </Group>
             </Stack>
+
+            {coverageOn && (
+              <Stack gap="xs" data-testid="section-coverage">
+                <Title order={4}>{t('newReservation.coverage.title')}</Title>
+                <Group align="flex-start">
+                  <Controller
+                    control={control}
+                    name="insurerId"
+                    render={({ field }) => (
+                      <NativeSelect
+                        label={t('newReservation.coverage.insurer')}
+                        data={[{ value: '', label: '–' }, ...(insurers.data ?? []).map((p) => ({ value: String(p.id), label: p.name ?? String(p.id) }))]}
+                        value={field.value}
+                        onChange={(e) => field.onChange(e.currentTarget.value)}
+                        onBlur={field.onBlur}
+                        error={err(errors.insurerId?.message)}
+                      />
+                    )}
+                  />
+                  <TextInput label={t('newReservation.coverage.approvalNo')} {...register('approvalNo')} error={err(errors.approvalNo?.message)} />
+                  <TextInput type="date" label={t('newReservation.coverage.from')} {...register('coverageFrom', { onChange: () => setCoverageEdited(true) })} error={err(errors.coverageFrom?.message)} />
+                  <TextInput type="date" label={t('newReservation.coverage.to')} {...register('coverageTo', { onChange: () => setCoverageEdited(true) })} error={err(errors.coverageTo?.message)} />
+                </Group>
+              </Stack>
+            )}
 
             {canAssign && (
               <Stack gap="xs" data-testid="section-bed">
@@ -378,6 +471,7 @@ export function NewReservationPage({ me }: { me: Me | null | undefined }) {
                   {available.isFetching ? '…' : available.isError ? t('errors.generic') : t('newReservation.freeBeds', { count: freeCount })}
                 </Text>
               )}
+              {canViewPrice && <NewReservationQuote quote={quote} ready={quoteBody !== undefined} guestNames={guestNames} />}
               {error && <Alert color="red" data-testid="new-reservation-error">{error}</Alert>}
               {canAssign && (
                 <WriteAction>
@@ -426,16 +520,19 @@ function GuestsSection({
   form,
   guests,
   err,
+  canPatient,
 }: {
   form: FormApi;
   guests: ReturnType<typeof useFieldArray<ReservationForm, 'guests'>>;
   err: (k?: string) => string | undefined;
+  canPatient: boolean;
 }) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState('');
   const [term, setTerm] = useState('');
   const { register, watch, setValue, formState } = form;
   const primary = watch('primaryIndex');
+  const patient = watch('patientIndex');
   const rows = watch('guests');
   const found = useQuery({ queryKey: ['reservations', 'new', 'clients', term], queryFn: () => searchClients(term), enabled: term.trim().length >= 2 });
   const guestsError = formState.errors.guests?.message ?? formState.errors.guests?.root?.message;
@@ -445,6 +542,7 @@ function GuestsSection({
   const remove = (i: number) => {
     guests.remove(i);
     setValue('primaryIndex', i === primary ? 0 : i < primary ? primary - 1 : primary, { shouldDirty: true });
+    setValue('patientIndex', i === patient ? -1 : i < patient ? patient - 1 : patient, { shouldDirty: true });
   };
 
   return (
@@ -510,6 +608,15 @@ function GuestsSection({
                     <TextInput label={t('newReservation.email')} {...register(`guests.${i}.email`)} error={err(ge?.email?.message)} />
                     <TextInput label={t('newReservation.phone')} {...register(`guests.${i}.phone`)} error={err(ge?.phone?.message)} />
                   </>
+                )}
+                {canPatient && (
+                  <Checkbox
+                    mt={30}
+                    label={t('newReservation.patient')}
+                    checked={patient === i}
+                    onChange={(e) => setValue('patientIndex', e.currentTarget.checked ? i : -1, { shouldDirty: true })}
+                    data-testid="guest-patient"
+                  />
                 )}
                 <Button variant="subtle" color="red" size="compact-sm" mt={26} onClick={() => remove(i)}>{t('newReservation.removeGuest')}</Button>
               </Group>

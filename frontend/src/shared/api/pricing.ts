@@ -7,6 +7,7 @@ export type PriceLine = components['schemas']['PriceLineView'];
 export type PriceWarning = components['schemas']['PriceWarningView'];
 export type GuestCoverage = components['schemas']['CoverageView'];
 export type CoverageCommand = components['schemas']['CoverageCommand'];
+export type QuoteBody = components['schemas']['QuoteCommand'];
 export type CardPackage = components['schemas']['ReservationPackageView'];
 
 /** Aktívne poisťovne z číselníka platiteľov. */
@@ -57,3 +58,7 @@ export const replaceCardPackages = async (reservationId: number, packages: CardP
       },
     })
   ).data;
+
+/** Ponuka ceny pred založením karty (`POST /api/pricing/quote`, `PRICE_VIEW`); nič sa neukladá. */
+export const quotePrice = async (body: QuoteBody): Promise<PriceView> =>
+  (await apiCall('post', '/api/pricing/quote', { body })).data;
