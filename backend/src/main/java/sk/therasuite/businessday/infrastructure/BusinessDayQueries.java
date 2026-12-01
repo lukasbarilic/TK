@@ -114,6 +114,15 @@ public class BusinessDayQueries {
         Date.valueOf(day));
   }
 
+  /** Otvorené karty (RESERVED, CHECKED_IN), ktorých kalkulácia ceny nie je aktuálna. */
+  public List<CardRef> cardsWithStalePrice() {
+    return jdbc.query(
+        "select r.id, r.reservation_number from reservation r"
+            + " join reservation_price p on p.reservation_id = r.id"
+            + " where p.stale and r.status in ('RESERVED', 'CHECKED_IN') order by r.id",
+        (rs, i) -> new CardRef(rs.getLong(1), rs.getString(2)));
+  }
+
   /**
    * Karty CHECKED_IN, ktoré v daný deň majú byť ubytované (príchod ≤ deň &lt; odchod), ale žiadny
    * ich pobyt tento deň nepokrýva. Karta bez akéhokoľvek pobytu sa hlási každej recepcii, inak len

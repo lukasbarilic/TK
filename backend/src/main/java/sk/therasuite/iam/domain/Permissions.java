@@ -3,6 +3,7 @@ package sk.therasuite.iam.domain;
 /** Kódy oprávnení (HLD kap. 8.3). Kód kontroluje oprávnenia, nikdy názvy rolí. */
 public final class Permissions {
 
+  public static final String PRICE_OVERRIDE = "PRICE_OVERRIDE";
   public static final String PLAN_VIEW = "PLAN_VIEW";
   public static final String STAY_CREATE = "STAY_CREATE";
   public static final String STAY_BACKDATE = "STAY_BACKDATE";

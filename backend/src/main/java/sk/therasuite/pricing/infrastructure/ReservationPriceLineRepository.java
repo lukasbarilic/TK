@@ -1,0 +1,9 @@
+package sk.therasuite.pricing.infrastructure;
+
+import java.util.List;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface ReservationPriceLineRepository extends JpaRepository<ReservationPriceLine, Long> {
+
+  List<ReservationPriceLine> findByReservationPriceIdOrderById(Long reservationPriceId);
+}
