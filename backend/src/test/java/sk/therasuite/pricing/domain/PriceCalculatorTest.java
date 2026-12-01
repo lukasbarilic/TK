@@ -482,4 +482,150 @@ class PriceCalculatorTest {
     assertThat(r.totalClient()).isEqualByComparingTo("110.00");
     assertInvariants(r);
   }
+
+  // ------------------------------------------------------------------ HLD kap. 6: tabuľka krytia
+
+  private PriceList plainList() {
+    return list(List.of(rate(1, 1, null, null, "55.00")), List.of(), List.of(), List.of());
+  }
+
+  private PriceRequest patient(int to, int coverageTo, List<PackageAssignment> extraPackages) {
+    List<PackageAssignment> pk = new ArrayList<>(extraPackages);
+    pk.add(new PackageAssignment(1L, COVERED_PKG, day(12, 1), day(12, 31)));
+    return card(1, to, List.of(new Guest(1, ADULT)),
+        List.of(stay(1, 1, 5, BedType.REGULAR, 1, to)), pk,
+        List.of(new GuestCoverage(1, INSURER, day(12, 1), day(12, coverageTo))));
+  }
+
+  @Test
+  void table_patientInApprovedPeriodPaysNothingInsurerPaysContract() {
+    PriceResult r = calc.calculate(patient(8, 8, List.of()), data(plainList(), coveredPackage()));
+    assertThat(r.totalClient()).isEqualByComparingTo("0.00");
+    assertThat(r.totalPayer()).isEqualByComparingTo("336.00");
+    assertThat(r.warnings()).isEmpty();
+    assertInvariants(r);
+  }
+
+  @Test
+  void table_patientAddonsAndSurchargesPaidByClientDiscountOnlyOnAddon() {
+    PackageDef excl = new PackageDef(EXCL_PKG, "EXKLUZIV", PackageKind.ADDON, null, d("10"), List.of());
+    PriceList pl =
+        list(List.of(rate(1, 1, EXCL_PKG, null, "30.00")), List.of(),
+            List.of(new Surcharge(1, "LATE", SurchargeType.LATE_CHECK_OUT, d("15.00"), AmountKind.PER_STAY, d("23"))),
+            List.of(lengthDiscount("LEN5", "5", Set.of(EXCL_PKG), true)));
+    PriceRequest base =
+        patient(8, 8, List.of(new PackageAssignment(null, EXCL_PKG, day(12, 1), day(12, 8))));
+    PriceRequest req =
+        new PriceRequest(base.dateFrom(), base.dateTo(), CAT, day(12, 1), day(12, 1), base.guests(),
+            base.stays(), base.packages(), base.coverages(), null, false, true, false, false);
+    PriceResult r = calc.calculate(req, data(pl, coveredPackage(), excl));
+    assertThat(r.totalPayer()).isEqualByComparingTo("336.00");
+    // 7 × 30 = 210 − 5 % (10,50) + príplatok 15 (bez zľavy)
+    assertThat(r.totalClient()).isEqualByComparingTo("214.50");
+    assertThat(sum(of(r, LineKind.DISCOUNT))).isEqualByComparingTo("-10.50");
+    assertInvariants(r);
+  }
+
+  @Test
+  void table_nightsOutsideApprovedPeriodPaidByClientWithWarning() {
+    PriceResult r = calc.calculate(patient(10, 8, List.of()), data(plainList(), coveredPackage()));
+    assertThat(r.totalPayer()).isEqualByComparingTo("336.00");
+    assertThat(r.totalClient()).isEqualByComparingTo("110.00");
+    assertThat(of(r, LineKind.ACCOMMODATION)).singleElement().satisfies(l -> {
+      assertThat(l.dateFrom()).isEqualTo(day(12, 8));
+      assertThat(l.nights()).isEqualTo(2);
+      assertThat(l.payerId()).isNull();
+    });
+    assertThat(r.warnings())
+        .containsExactly(new PriceResult.Warning("COVERAGE_ENDED", 1L, day(12, 8)));
+    assertInvariants(r);
+  }
+
+  @Test
+  void extendingStayPricesNewNightsToClientWithoutNewInput() {
+    PriceData data = data(plainList(), coveredPackage());
+    PriceResult before = calc.calculate(patient(8, 8, List.of()), data);
+    PriceResult after = calc.calculate(patient(10, 8, List.of()), data);
+    assertThat(after.totalPayer()).isEqualByComparingTo(before.totalPayer());
+    assertThat(after.totalClient().subtract(before.totalClient())).isEqualByComparingTo("110.00");
+  }
+
+  @Test
+  void changingCoveragePeriodRecalculatesAffectedNights() {
+    PriceData data = data(plainList(), coveredPackage());
+    PriceResult shorter = calc.calculate(patient(8, 5, List.of()), data);
+    assertThat(shorter.totalPayer()).isEqualByComparingTo("192.00");
+    assertThat(shorter.totalClient()).isEqualByComparingTo("165.00");
+    PriceResult longer = calc.calculate(patient(8, 8, List.of()), data);
+    assertThat(longer.totalPayer()).isEqualByComparingTo("336.00");
+    assertThat(longer.totalClient()).isEqualByComparingTo("0.00");
+  }
+
+  @Test
+  void table_companionAndGuestWithoutCoverageArePaidByClient() {
+    PriceRequest req =
+        card(1, 4, List.of(new Guest(1, ADULT), new Guest(2, ADULT)),
+            List.of(stay(1, 1, 5, BedType.REGULAR, 1, 4), stay(2, 2, 5, BedType.REGULAR, 1, 4)),
+            List.of(new PackageAssignment(1L, COVERED_PKG, day(12, 1), day(12, 31))),
+            List.of(new GuestCoverage(1, INSURER, day(12, 1), day(12, 4))));
+    PriceResult r = calc.calculate(req, data(plainList(), coveredPackage()));
+    assertThat(r.totalPayer()).isEqualByComparingTo("144.00");
+    assertThat(r.totalClient()).isEqualByComparingTo("165.00");
+    assertThat(of(r, LineKind.ACCOMMODATION)).singleElement().satisfies(l -> assertThat(l.guestId()).isEqualTo(2L));
+    assertThat(r.warnings()).isEmpty();
+  }
+
+  @Test
+  void table_companyCardPaysCoveredGuestsClientTheRest() {
+    long company = 200;
+    PriceData data =
+        new PriceData(List.of(plainList()), List.of(coveredPackage()), List.of(), 
+            List.of(new PayerCoverage(company, COVERED_PKG, CAT, day(1, 1), null, d("40.00"))), d("100"));
+    PriceRequest req =
+        card(1, 3, List.of(new Guest(1, ADULT), new Guest(2, ADULT)),
+            List.of(stay(1, 1, 5, BedType.REGULAR, 1, 3), stay(2, 2, 6, BedType.REGULAR, 1, 3)),
+            List.of(new PackageAssignment(1L, COVERED_PKG, day(12, 1), day(12, 31))),
+            List.of(new GuestCoverage(1, company, day(12, 1), day(12, 3))));
+    PriceResult r = calc.calculate(req, data);
+    assertThat(r.totalPayer()).isEqualByComparingTo("80.00");
+    assertThat(r.totalClient()).isEqualByComparingTo("110.00");
+    assertInvariants(r);
+  }
+
+  // ------------------------------------------------------------------ návrh doplnkových balíkov
+
+  private final AddonSuggester suggester = new AddonSuggester();
+  private static final java.util.Map<AddonSuggester.AddonType, Long> ADDONS =
+      java.util.Map.of(AddonSuggester.AddonType.UPGRADE, 20L, AddonSuggester.AddonType.EXCLUSIVE_USE, EXCL_PKG);
+
+  @Test
+  void suggestsExclusiveUseFromCardFlag() {
+    PriceRequest req = patient(8, 8, List.of());
+    assertThat(suggester.suggest(req, ADDONS, true))
+        .singleElement()
+        .satisfies(s -> {
+          assertThat(s.type()).isEqualTo(AddonSuggester.AddonType.EXCLUSIVE_USE);
+          assertThat(s.guestId()).isNull();
+          assertThat(s.packageId()).isEqualTo(EXCL_PKG);
+          assertThat(s.dateFrom()).isEqualTo(day(12, 1));
+          assertThat(s.dateTo()).isEqualTo(day(12, 8));
+        });
+    assertThat(suggester.suggest(req, ADDONS, false)).isEmpty();
+  }
+
+  @Test
+  void suggestsUpgradeWhenStayCategoryDiffersFromCoveredOne() {
+    PriceRequest base = patient(8, 8, List.of());
+    Stay upgraded = new Stay(1, 1, 5, 2, CAT, BedType.REGULAR, day(12, 1), day(12, 8));
+    PriceRequest req =
+        new PriceRequest(base.dateFrom(), base.dateTo(), CAT, day(12, 1), day(12, 1), base.guests(),
+            List.of(upgraded), base.packages(), base.coverages(), null, false, false, false, false);
+    assertThat(suggester.suggest(req, ADDONS, false))
+        .singleElement()
+        .satisfies(s -> {
+          assertThat(s.type()).isEqualTo(AddonSuggester.AddonType.UPGRADE);
+          assertThat(s.guestId()).isEqualTo(1L);
+        });
+    assertThat(suggester.suggest(base, ADDONS, false)).isEmpty();
+  }
 }
