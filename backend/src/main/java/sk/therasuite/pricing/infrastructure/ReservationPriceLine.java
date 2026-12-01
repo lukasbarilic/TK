@@ -64,6 +64,35 @@ public class ReservationPriceLine extends BaseEntity {
     this.source = source;
   }
 
+  /** Ručný riadok (zľava so zápornou sumou, príplatok s kladnou) s povinným dôvodom. */
+  public static ReservationPriceLine manual(
+      Long reservationPriceId,
+      LocalDate dateFrom,
+      LocalDate dateTo,
+      BigDecimal amount,
+      String source,
+      String note) {
+    ReservationPriceLine line =
+        new ReservationPriceLine(
+            reservationPriceId,
+            "MANUAL",
+            null,
+            null,
+            dateFrom,
+            dateTo,
+            0,
+            amount,
+            amount,
+            null,
+            null,
+            false,
+            null,
+            null,
+            source);
+    line.note = note;
+    return line;
+  }
+
   public Long getReservationPriceId() {
     return reservationPriceId;
   }

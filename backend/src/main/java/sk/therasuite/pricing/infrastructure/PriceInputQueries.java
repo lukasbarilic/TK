@@ -136,6 +136,34 @@ public class PriceInputQueries {
         reservationId);
   }
 
+  /** ID klienta hosťa, ak hosť patrí na kartu a nie je zrušený; inak {@code null}. */
+  public Long guestClientId(long reservationId, long guestId) {
+    return jdbc
+        .queryForList(
+            "select client_id from reservation_guest where id = ? and reservation_id = ?"
+                + " and not cancelled",
+            Long.class,
+            guestId,
+            reservationId)
+        .stream()
+        .findFirst()
+        .orElse(null);
+  }
+
+  /** Typ platiteľa ({@code SELF}, {@code INSURER}, {@code COMPANY}) alebo {@code null}. */
+  public String payerType(long payerId) {
+    return jdbc.queryForList("select type from payer where id = ?", String.class, payerId).stream()
+        .findFirst()
+        .orElse(null);
+  }
+
+  /** {@code true} ak balík existuje a je aktívny. */
+  public boolean packageActive(long packageId) {
+    return Boolean.TRUE.equals(
+        jdbc.queryForObject(
+            "select count(*) > 0 from package where id = ? and active", Boolean.class, packageId));
+  }
+
   /** Recepcie pobytov karty; bez pobytu všetky recepcie. */
   public List<Long> receptionIds(long reservationId) {
     List<Long> own =

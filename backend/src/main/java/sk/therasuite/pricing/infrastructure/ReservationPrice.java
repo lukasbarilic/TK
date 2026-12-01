@@ -79,6 +79,11 @@ public class ReservationPrice extends BaseEntity {
     this.stale = stale;
   }
 
+  public void unlock() {
+    this.lockedAt = null;
+    this.lockedBy = null;
+  }
+
   public void lock(Instant at, Long userId) {
     this.lockedAt = at;
     this.lockedBy = userId;
