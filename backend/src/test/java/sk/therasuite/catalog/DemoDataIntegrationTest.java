@@ -89,12 +89,19 @@ class DemoDataIntegrationTest {
   }
 
   @Test
+  void demoSalesUserSeesRoomCategories() throws Exception {
+    mvc.perform(get("/api/catalog/room-categories").with(sk.therasuite.TestUsers.as(jdbc, "obchod")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$").isNotEmpty());
+  }
+
+  @Test
   void demoUsersAreCreatedWithoutForcedPasswordChangeAndScopedToReception() {
     assertThat(
             jdbc.queryForList(
                 "select username from user_account where username <> 'system' order by username",
                 String.class))
-        .containsExactly("admin", "auditor", "recepcna.hlavna", "recepcna.pavilony", "veduca");
+        .containsExactly("admin", "auditor", "obchod", "recepcna.hlavna", "recepcna.pavilony", "veduca");
     assertThat(
             jdbc.queryForObject(
                 "select count(*) from user_account where must_change_password", Integer.class))

@@ -2,6 +2,7 @@ package sk.therasuite.catalog.api;
 
 import java.util.List;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -19,7 +20,7 @@ import sk.therasuite.iam.application.PermissionChecker;
 import sk.therasuite.iam.domain.Permissions;
 import sk.therasuite.shared.api.ConditionalGet;
 
-/** Čítacie endpointy katalógu (vyžadujú oprávnenie PLAN_VIEW). */
+/** Čítacie endpointy katalógu (vyžadujú PLAN_VIEW; kategórie izieb a platitelia aj PRICE_VIEW/PRICE_LIST_EDIT). */
 @RestController
 @RequestMapping("/api/catalog")
 public class CatalogController {
@@ -75,15 +76,24 @@ public class CatalogController {
   @GetMapping("/room-categories")
   public ResponseEntity<List<RoomCategoryView>> roomCategories(
       @RequestHeader(value = "If-None-Match", required = false) String ifNoneMatch) {
-    permissions.require(Permissions.PLAN_VIEW);
+    requirePlanOrPriceView();
     return conditional(ifNoneMatch, service.roomCategories());
   }
 
   @GetMapping("/payers")
   public ResponseEntity<List<PayerView>> payers(
       @RequestHeader(value = "If-None-Match", required = false) String ifNoneMatch) {
-    permissions.require(Permissions.PLAN_VIEW);
+    requirePlanOrPriceView();
     return conditional(ifNoneMatch, service.payers());
+  }
+
+  /** Číselníky potrebné aj pri cenotvorbe: stačí PLAN_VIEW, PRICE_VIEW alebo PRICE_LIST_EDIT. */
+  private void requirePlanOrPriceView() {
+    if (!permissions.hasAny(Permissions.PLAN_VIEW)
+        && !permissions.hasAny(Permissions.PRICE_VIEW)
+        && !permissions.hasAny(Permissions.PRICE_LIST_EDIT)) {
+      throw new AccessDeniedException("Chýba oprávnenie PLAN_VIEW, PRICE_VIEW ani PRICE_LIST_EDIT");
+    }
   }
 
   /** ETag je odtlačok obsahu (záznamy majú deterministický toString); číselníky sú v cache. */

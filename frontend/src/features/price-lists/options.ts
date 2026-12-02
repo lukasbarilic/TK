@@ -14,6 +14,9 @@ export function useReferenceData() {
   const packages = useQuery({ queryKey: queryKeys.pricingPackages, queryFn: listPackages });
   const ageGroups = useQuery({ queryKey: queryKeys.pricingAgeGroups, queryFn: listAgeGroups });
   return {
+    /** Prvá chyba načítania; bez nej by výber ticho ostal prázdny. */
+    error: categories.error ?? packages.error ?? ageGroups.error,
+    categoriesEmpty: categories.isSuccess && categories.data.length === 0,
     categoryOptions: (categories.data ?? []).map((c): Option => ({ value: String(c.id), label: c.name ?? c.code ?? String(c.id) })),
     packageOptions: (packages.data ?? []).map((p): Option => ({ value: String(p.id), label: p.name })),
     ageGroupOptions: (ageGroups.data ?? []).map((g): Option => ({ value: g.code, label: g.name })),

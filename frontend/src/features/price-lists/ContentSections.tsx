@@ -20,6 +20,7 @@ import {
 } from '../../shared/api/priceLists';
 import { ListEditor, type Field } from './ListEditor';
 import { enumOptions, useReferenceData } from './options';
+import { ReferenceDataAlert } from './ReferenceDataAlert';
 import { useDraftList } from './useDraftList';
 
 interface SectionProps {
@@ -80,23 +81,26 @@ export function ModifiersEditor({ priceListId, readOnly }: SectionProps) {
     { key: 'priority', label: t('priceAdmin.priority'), kind: 'number' },
   ];
   return (
-    <ListEditor<ModifierCmd>
-      testId="modifiers"
-      fields={fields}
-      rows={d.rows}
-      onChange={d.setRows}
-      newRow={() => ({ kind: 'PERCENT', value: 0 })}
-      readOnly={readOnly}
-      loading={d.loading}
-      loadError={d.loadError}
-      dirty={d.dirty}
-      saving={d.saving}
-      saved={d.saved}
-      saveError={d.saveError}
-      onSave={d.submit}
-      onDiscard={d.discard}
-      rowLabel={(_, i) => String(i + 1)}
-    />
+    <>
+      <ReferenceDataAlert reference={ref} />
+      <ListEditor<ModifierCmd>
+        testId="modifiers"
+        fields={fields}
+        rows={d.rows}
+        onChange={d.setRows}
+        newRow={() => ({ kind: 'PERCENT', value: 0 })}
+        readOnly={readOnly}
+        loading={d.loading}
+        loadError={d.loadError}
+        dirty={d.dirty}
+        saving={d.saving}
+        saved={d.saved}
+        saveError={d.saveError}
+        onSave={d.submit}
+        onDiscard={d.discard}
+        rowLabel={(_, i) => String(i + 1)}
+      />
+    </>
   );
 }
 
@@ -160,22 +164,25 @@ export function DiscountsEditor({ priceListId, readOnly }: SectionProps) {
     { key: 'priority', label: t('priceAdmin.priority'), kind: 'number' },
   ];
   return (
-    <ListEditor<DiscountCmd>
-      testId="discounts"
-      fields={fields}
-      rows={d.rows}
-      onChange={d.setRows}
-      newRow={() => ({ code: '', type: 'LENGTH', packageIds: [], plainAccommodation: true })}
-      readOnly={readOnly}
-      loading={d.loading}
-      loadError={d.loadError}
-      dirty={d.dirty}
-      saving={d.saving}
-      saved={d.saved}
-      saveError={d.saveError}
-      onSave={d.submit}
-      onDiscard={d.discard}
-      rowLabel={(r, i) => r.code || String(i + 1)}
-    />
+    <>
+      <ReferenceDataAlert reference={ref} />
+      <ListEditor<DiscountCmd>
+        testId="discounts"
+        fields={fields}
+        rows={d.rows}
+        onChange={d.setRows}
+        newRow={() => ({ code: '', type: 'LENGTH', packageIds: [], plainAccommodation: true })}
+        readOnly={readOnly}
+        loading={d.loading}
+        loadError={d.loadError}
+        dirty={d.dirty}
+        saving={d.saving}
+        saved={d.saved}
+        saveError={d.saveError}
+        onSave={d.submit}
+        onDiscard={d.discard}
+        rowLabel={(r, i) => r.code || String(i + 1)}
+      />
+    </>
   );
 }

@@ -6,6 +6,7 @@ import { queryKeys } from '../../shared/api/queryKeys';
 import { listPayerCoverage, listPayers, putPayerCoverage, type PayerCoverage, type PayerCoverageCmd } from '../../shared/api/priceLists';
 import { ListEditor, type Field } from './ListEditor';
 import { useReferenceData } from './options';
+import { ReferenceDataAlert } from './ReferenceDataAlert';
 import { ProblemAlert } from './ProblemAlert';
 import { useDraftList } from './useDraftList';
 
@@ -51,27 +52,30 @@ function CoverageEditor({ payerId }: { payerId: number }) {
     { key: 'amountPerNight', label: t('priceAdmin.coverage.amount'), kind: 'number' },
   ];
   return (
-    <ListEditor<PayerCoverageCmd>
-      testId="coverage"
-      fields={fields}
-      rows={d.rows}
-      onChange={d.setRows}
-      newRow={() => ({
-        packageId: Number(ref.packageOptions[0]?.value),
-        roomCategoryId: Number(ref.categoryOptions[0]?.value),
-        validFrom: '',
-        amountPerNight: 0,
-      })}
-      readOnly={false}
-      loading={d.loading}
-      loadError={d.loadError}
-      dirty={d.dirty}
-      saving={d.saving}
-      saved={d.saved}
-      saveError={d.saveError}
-      onSave={d.submit}
-      onDiscard={d.discard}
-      rowLabel={(_, i) => String(i + 1)}
-    />
+    <>
+      <ReferenceDataAlert reference={ref} />
+      <ListEditor<PayerCoverageCmd>
+        testId="coverage"
+        fields={fields}
+        rows={d.rows}
+        onChange={d.setRows}
+        newRow={() => ({
+          packageId: Number(ref.packageOptions[0]?.value),
+          roomCategoryId: Number(ref.categoryOptions[0]?.value),
+          validFrom: '',
+          amountPerNight: 0,
+        })}
+        readOnly={false}
+        loading={d.loading}
+        loadError={d.loadError}
+        dirty={d.dirty}
+        saving={d.saving}
+        saved={d.saved}
+        saveError={d.saveError}
+        onSave={d.submit}
+        onDiscard={d.discard}
+        rowLabel={(_, i) => String(i + 1)}
+      />
+    </>
   );
 }
