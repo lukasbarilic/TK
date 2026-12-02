@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { connection } from '../../shared/offline';
@@ -206,11 +206,35 @@ describe('PriceListsPage', () => {
     expect(await screen.findByLabelText('Vek do – DIETA')).toHaveValue('17');
   });
 
-  it('offline ukáže upozornenie a nenačítava dáta', async () => {
+  it('offline ukáže upozornenie, obsah ostane a zápis je vypnutý', async () => {
     mock();
-    connection.reset('offline');
     renderWithProviders(<PriceListsPage />);
+    await screen.findAllByTestId('price-list-row');
+    for (const state of ['checking', 'offline'] as const) {
+      act(() => connection.reset(state));
+      expect(await screen.findByTestId('price-offline')).toBeInTheDocument();
+      expect(screen.getAllByTestId('price-list-row')).toHaveLength(2);
+      expect(screen.getByRole('button', { name: 'Aktivovať Cenník 2027' })).toBeDisabled();
+    }
+  });
+
+  it('rozpracované hodnoty a záložka prežijú online → checking → online', async () => {
+    mock();
+    renderWithProviders(<PriceListsPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Otvoriť Cenník 2027' }));
+    const cell = await screen.findByLabelText('Cena – Štandard – Leto');
+    await userEvent.clear(cell);
+    await userEvent.type(cell, '77');
+    act(() => connection.reset('checking'));
     expect(await screen.findByTestId('price-offline')).toBeInTheDocument();
-    expect(screen.queryByTestId('price-list-row')).toBeNull();
+    expect(screen.getByLabelText('Cena – Štandard – Leto')).toHaveValue('77');
+    act(() => connection.reset('online'));
+    await waitFor(() => expect(screen.queryByTestId('price-offline')).toBeNull());
+    expect(screen.getByLabelText('Cena – Štandard – Leto')).toHaveValue('77');
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Balíky' }));
+    act(() => connection.reset('checking'));
+    act(() => connection.reset('online'));
+    expect(screen.getByRole('tab', { name: 'Balíky' })).toHaveAttribute('aria-selected', 'true');
   });
 });
