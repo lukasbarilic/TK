@@ -1,5 +1,5 @@
 import type { Rate } from '../../shared/api/priceLists';
-import { fromGrid, toGrid } from './rateGrid';
+import { fromGrid, isRowComplete, toGrid } from './rateGrid';
 
 const rate = (over: Partial<Rate>): Rate => ({
   id: 1, seasonId: 10, roomCategoryId: 5, packageId: null, occupancy: null, amount: 50, extraBedAmount: null,
@@ -33,5 +33,13 @@ describe('mriežka sadzieb', () => {
     const [row] = toGrid([rate({ unit: 'PER_STAY', nights: 7 })]);
     expect(fromGrid([row])[0].nights).toBe(7);
     expect(fromGrid([{ ...row, unit: 'PER_NIGHT' }])[0].nights).toBeNull();
+  });
+
+  it('riadok je úplný len s kategóriou a aspoň jednou cenou', () => {
+    const base = { key: 'n', packageId: null, occupancy: null, unit: 'PER_NIGHT' as const, nights: null, vatRate: 0 };
+    expect(isRowComplete({ ...base, roomCategoryId: 5, cells: {} })).toBe(false);
+    expect(isRowComplete({ ...base, roomCategoryId: 5, cells: { 10: { amount: '', extraBedAmount: 3 } } })).toBe(false);
+    expect(isRowComplete({ ...base, roomCategoryId: null, cells: { 10: { amount: 9, extraBedAmount: '' } } })).toBe(false);
+    expect(isRowComplete({ ...base, roomCategoryId: 5, cells: { 10: { amount: 0, extraBedAmount: '' } } })).toBe(true);
   });
 });

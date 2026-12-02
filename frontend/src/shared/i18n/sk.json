@@ -809,7 +809,8 @@
       "amount": "Cena",
       "extraBed": "Prístelka",
       "addRow": "Pridať kategóriu",
-      "noSeasons": "Najprv zadajte sezóny, potom môžete vyplniť sadzby.",
+      "noSeasons": "Najprv zadajte sezóny, potom môžete vyplniť sadzby. Kým cenník nemá sezónu, nie je možné pridať riadok.",
+      "rowIncomplete": "Vyplňte kategóriu a cenu aspoň pre jednu sezónu (alebo riadok odstráňte).",
       "hint": "Cena je brutto za lôžko a noc (pri jednotke za pobyt za celý pobyt). Prázdna bunka znamená, že sadzba nie je určená; aktivácia vyžaduje nočnú sadzbu pre každú kategóriu v každej sezóne."
     },
     "modifier": {

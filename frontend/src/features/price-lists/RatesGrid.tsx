@@ -7,7 +7,7 @@ import { listRates, listSeasons, putRates } from '../../shared/api/priceLists';
 import { WriteAction } from '../../shared/offline';
 import { enumOptions, useReferenceData } from './options';
 import { ProblemAlert } from './ProblemAlert';
-import { fromGrid, toGrid, type GridRow } from './rateGrid';
+import { fromGrid, isRowComplete, toGrid, type GridRow } from './rateGrid';
 
 const num = (v: number | string): number | '' => (v === '' ? '' : Number(v));
 
@@ -23,6 +23,7 @@ export function RatesGrid({ priceListId, readOnly }: { priceListId: number; read
   const rates = useQuery({ queryKey: queryKeys.priceList(priceListId, 'rates'), queryFn: () => listRates(priceListId) });
   const [draft, setDraft] = useState<GridRow[] | null>(null);
   const [saved, setSaved] = useState(false);
+  const [showErrors, setShowErrors] = useState(false);
   const save = useMutation({
     mutationFn: (rows: GridRow[]) => putRates(priceListId, fromGrid(rows)),
     onSuccess: (result) => {
@@ -40,6 +41,14 @@ export function RatesGrid({ priceListId, readOnly }: { priceListId: number; read
     setDraft(next);
     setSaved(false);
     save.reset();
+  };
+  const trySave = () => {
+    if (rows.every(isRowComplete)) {
+      setShowErrors(false);
+      save.mutate(rows);
+    } else {
+      setShowErrors(true);
+    }
   };
   const patch = (i: number, change: Partial<GridRow>) => update(rows.map((r, idx) => (idx === i ? { ...r, ...change } : r)));
   const label = (r: GridRow) =>
@@ -76,6 +85,11 @@ export function RatesGrid({ priceListId, readOnly }: { priceListId: number; read
                     onChange={(e) => patch(i, { roomCategoryId: e.currentTarget.value === '' ? null : Number(e.currentTarget.value) })}
                     data={[{ value: '', label: '–' }, ...ref.categoryOptions]}
                   />
+                  {showErrors && !isRowComplete(r) && (
+                    <Text size="xs" c="red" role="alert" data-testid="rates-row-error">
+                      {t('priceAdmin.rates.rowIncomplete')}
+                    </Text>
+                  )}
                 </Table.Td>
                 <Table.Td>
                   <NativeSelect
@@ -184,6 +198,7 @@ export function RatesGrid({ priceListId, readOnly }: { priceListId: number; read
           <WriteAction>
             <Button
               variant="default"
+              disabled={seasons.data.length === 0}
               onClick={() =>
                 update([...rows, { key: `new-${rows.length}-${Date.now()}`, roomCategoryId: null, packageId: null, occupancy: null, unit: 'PER_NIGHT', nights: null, vatRate: 0, cells: {} }])
               }
@@ -192,12 +207,12 @@ export function RatesGrid({ priceListId, readOnly }: { priceListId: number; read
             </Button>
           </WriteAction>
           <WriteAction>
-            <Button onClick={() => save.mutate(rows)} loading={save.isPending} disabled={draft === null}>
+            <Button onClick={trySave} loading={save.isPending} disabled={draft === null}>
               {t('priceAdmin.save')}
             </Button>
           </WriteAction>
           {draft !== null && (
-            <Button variant="subtle" onClick={() => { setDraft(null); save.reset(); }}>
+            <Button variant="subtle" onClick={() => { setDraft(null); setShowErrors(false); save.reset(); }}>
               {t('priceAdmin.discard')}
             </Button>
           )}
