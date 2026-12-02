@@ -730,6 +730,7 @@
     }
   },
   "priceAdmin": {
+    "noCategories": "Zatiaľ nie sú založené kategórie izieb. Najprv ich založte, potom ich bude možné vybrať.",
     "title": "Cenotvorba",
     "offline": "Správa cenníkov funguje len online. Zápis je vypnutý, rozpracované údaje ostávajú zachované do obnovenia spojenia.",
     "tabs": {

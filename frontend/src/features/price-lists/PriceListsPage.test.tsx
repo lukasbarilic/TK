@@ -288,4 +288,24 @@ describe('PriceListsPage', () => {
     act(() => connection.reset('online'));
     expect(screen.getByRole('tab', { name: 'Balíky' })).toHaveAttribute('aria-selected', 'true');
   });
+
+  it('pri 403 na kategóriách izieb sa zobrazí chyba, nie ticho prázdny výber', async () => {
+    mock();
+    server.use(http.get('/api/catalog/room-categories', () => HttpResponse.json({ status: 403 }, { status: 403 })));
+    renderWithProviders(<PriceListsPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Otvoriť Cenník 2027' }));
+    const grid = await screen.findByTestId('rates-grid');
+    expect(await within(grid).findByTestId('reference-error')).toBeInTheDocument();
+    expect(within(grid).queryByTestId('no-categories')).toBeNull();
+  });
+
+  it('prázdny zoznam kategórií upozorní, že ich treba najprv založiť', async () => {
+    mock();
+    server.use(http.get('/api/catalog/room-categories', () => HttpResponse.json([])));
+    renderWithProviders(<PriceListsPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Otvoriť Cenník 2027' }));
+    const grid = await screen.findByTestId('rates-grid');
+    expect(await within(grid).findByTestId('no-categories')).toHaveTextContent('Najprv ich založte');
+    expect(within(grid).queryByTestId('reference-error')).toBeNull();
+  });
 });

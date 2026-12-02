@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { queryKeys } from '../../shared/api/queryKeys';
 import { listRates, listSeasons, putRates } from '../../shared/api/priceLists';
 import { WriteAction } from '../../shared/offline';
+import { ReferenceDataAlert } from './ReferenceDataAlert';
 import { enumOptions, useReferenceData } from './options';
 import { ProblemAlert } from './ProblemAlert';
 import { fromGrid, isRowComplete, toGrid, type GridRow } from './rateGrid';
@@ -58,6 +59,7 @@ export function RatesGrid({ priceListId, readOnly }: { priceListId: number; read
 
   return (
     <Stack data-testid="rates-grid" gap="sm">
+      <ReferenceDataAlert reference={ref} />
       {seasons.data.length === 0 && <Alert color="orange">{t('priceAdmin.rates.noSeasons')}</Alert>}
       <Paper withBorder radius="lg" bg="white" style={{ overflowX: 'auto' }}>
         <Table>
