@@ -13,6 +13,7 @@ export const queryKeys = {
   price: (reservationId: number) => ['price', reservationId] as const,
   coverage: (reservationId: number, guestId: number) => ['price', reservationId, 'coverage', guestId] as const,
   reservationPackages: (reservationId: number) => ['price', reservationId, 'packages'] as const,
+  catalogPackages: ['catalog', 'packages'] as const,
   priceLists: ['price-lists'] as const,
   priceList: (id: number, part: string) => ['price-lists', id, part] as const,
   pricingPackages: ['pricing', 'packages'] as const,

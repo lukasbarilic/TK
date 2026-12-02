@@ -144,6 +144,13 @@
     "PRICE_LIST_PACKAGE_BREAKDOWN": "Cenník nemožno aktivovať, rozpis služieb balíka presahuje jeho cenu.",
     "PRICE_LIST_NOT_EDITABLE": "Aktívny ani archivovaný cenník nemožno meniť. Vytvorte jeho kópiu a upravte ju.",
     "PRICE_LIST_ARCHIVED": "Cenník je už archivovaný.",
+    "PACKAGE_TOO_SHORT": "Pobyt je kratší, než vyžaduje vybraný balík.",
+    "NO_RATE": "Pre vybraný termín a kategóriu nie je v cenníku sadzba.",
+    "NO_PRICE_LIST": "Pre niektorú noc pobytu nie je platný cenník.",
+    "NO_ADULT_GUEST": "Karta musí mať aspoň jedného dospelého hosťa.",
+    "INVALID_PACKAGE_BREAKDOWN": "Rozpis služieb balíka v cenníku je neplatný.",
+    "PRICE_LOCKED": "Cena karty je zamknutá. Najprv ju odomknite.",
+    "CONFLICT": "Záznam medzitým zmenil iný používateľ. Načítajte ho znova a skúste to ešte raz.",
     "NOT_FOUND": "Záznam neexistuje."
   },
   "menu": {
@@ -571,6 +578,10 @@
     "breadcrumbs": "Drobčeková navigácia"
   },
   "newReservation": {
+    "packages": {
+      "title": "Balíky",
+      "none": "Bez balíkov. Pridajte balík hosťa alebo celej karty."
+    },
     "title": "Nová rezervácia",
     "fromPlan": "Otvorené z plánu: {{place}}, od {{day}}",
     "offline": "Novú rezerváciu možno založiť len so spojením so serverom.",
@@ -689,9 +700,33 @@
       "remove": "Odobrať krytie"
     },
     "packages": {
+      "title": "Balíky karty",
+      "none": "Karta nemá žiadne balíky.",
       "suggested": "Navrhnuté balíky",
       "confirm": "Potvrdiť navrhnuté",
-      "remove": "Odobrať"
+      "remove": "Odobrať",
+      "add": "Pridať balík",
+      "edit": "Upraviť",
+      "addTitle": "Pridať balík",
+      "editTitle": "Upraviť balík",
+      "package": "Balík",
+      "choose": "Vyberte balík…",
+      "guest": "Hosť",
+      "from": "Od",
+      "to": "Do",
+      "length": "Dĺžka balíka: najmenej {{min}}, najviac {{max}} nocí",
+      "invalidPeriod": "Obdobie musí byť v termíne karty a „od“ pred „do“.",
+      "save": "Uložiť balík",
+      "removePackage": "Odobrať balík",
+      "kind": {
+        "STANDARD": "Základný",
+        "COVERED": "Hradený",
+        "ADDON": "Doplnkový"
+      },
+      "source": {
+        "MANUAL": "ručný",
+        "AUTO": "navrhnutý"
+      }
     }
   },
   "priceAdmin": {

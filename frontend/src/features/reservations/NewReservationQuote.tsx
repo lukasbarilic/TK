@@ -1,9 +1,9 @@
 import { Alert, Group, Loader, Stack, Text, Title } from '@mantine/core';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { errorText } from '../../shared/api/errorText';
 import type { PriceLine, PriceView } from '../../shared/api/pricing';
 import { fmtEuro } from '../../shared/pricing';
+import { packageErrorText } from '../../shared/pricing/packageModel';
 import { fmtDay } from '../../shared/pricing/format';
 import { linesByGuest } from '../../shared/pricing/priceModel';
 
@@ -35,7 +35,7 @@ export function NewReservationQuote({
         {ready && quote.isFetching && <Loader size="xs" />}
       </Group>
       {!ready && <Text size="xs" c="dimmed" data-testid="quote-incomplete">{t('newReservation.quote.incomplete')}</Text>}
-      {ready && quote.isError && <Alert color="orange" p="xs" data-testid="quote-error">{errorText(t, quote.error)}</Alert>}
+      {ready && quote.isError && <Alert color="orange" p="xs" data-testid="quote-error">{packageErrorText(t, quote.error)}</Alert>}
       {price && (
         <>
           {linesByGuest(price.lines ?? []).map((g) => (

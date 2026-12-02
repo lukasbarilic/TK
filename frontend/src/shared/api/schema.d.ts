@@ -844,6 +844,9 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/catalog/packages": {
+        get: { parameters: { query?: never; header?: never; path?: never; cookie?: never }; requestBody?: never; responses: { 200: { headers: { [name: string]: unknown }; content: { "*/*": components["schemas"]["CatalogPackageView"][] } } } };
+    };
     "/api/catalog/rooms": {
         parameters: {
             query?: never;
@@ -1338,6 +1341,19 @@ export interface components {
             /** Format: date */
             birthDate?: string;
             coverage?: components["schemas"]["QuoteCoverage"];
+        };
+        CatalogPackageView: {
+            /** Format: int64 */
+            id: number;
+            code?: string;
+            name?: string;
+            /** @enum {string} */
+            kind?: "STANDARD" | "COVERED" | "ADDON";
+            addonType?: string;
+            /** Format: int32 */
+            minNights?: number;
+            /** Format: int32 */
+            maxNights?: number;
         };
         QuotePackage: {
             /** Format: int32 */

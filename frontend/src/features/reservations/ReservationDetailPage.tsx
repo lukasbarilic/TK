@@ -68,6 +68,8 @@ export function ReservationDetailPage({
                 reservationId={id}
                 canView={canViewPrice}
                 canEdit={canEditPrice}
+                dateFrom={d.arrivalDate}
+                dateTo={d.departureDate}
                 guests={(d.guests ?? []).flatMap((g) => (g.id === undefined ? [] : [{ id: g.id, name: `${g.lastName ?? ''} ${g.firstName ?? ''}`.trim() }]))}
               />
               <NotePanel d={d} canEdit={canEdit} />

@@ -19,11 +19,13 @@ const clerk = {
 
 type Json = Record<string, unknown>;
 interface QuoteGuest { birthDate?: string; coverage?: { payerId: number; dateFrom: string; dateTo: string } }
-interface QuoteReq { categoryId: number; dateFrom: string; dateTo: string; payerId?: number; guests: QuoteGuest[] }
+interface QuotePkg { guestIndex?: number; packageId: number; dateFrom?: string; dateTo?: string }
+interface QuoteReq { categoryId: number; dateFrom: string; dateTo: string; payerId?: number; guests: QuoteGuest[]; packages?: QuotePkg[] }
 
 let quotes: QuoteReq[] = [];
 let cardPosts: Json[] = [];
 let coveragePuts: { guestId: string; body: Json }[] = [];
+let packagePuts: Json[] = [];
 let savedCoverage: { guestId: number; payerId: number; dateFrom: string; dateTo: string } | undefined;
 
 const nightsOf = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
@@ -59,6 +61,7 @@ function mockServer() {
   quotes = [];
   cardPosts = [];
   coveragePuts = [];
+  packagePuts = [];
   savedCoverage = undefined;
   mockApi(clerk);
   server.use(
@@ -73,6 +76,17 @@ function mockServer() {
       ]),
     ),
     http.get('/api/rooms/available', () => HttpResponse.json([])),
+    http.get('/api/catalog/packages', () =>
+      HttpResponse.json([
+        { id: 7, code: 'BAL-ZAK', name: 'Základný pobyt', kind: 'STANDARD', minNights: 3 },
+        { id: 9, code: 'BAL-DOP', name: 'Výhradné užívanie izby', kind: 'ADDON', addonType: 'EXCLUSIVE_USE' },
+      ]),
+    ),
+    http.get('/api/reservations/502/packages', () => HttpResponse.json([])),
+    http.put('/api/reservations/502/packages', async ({ request }) => {
+      packagePuts.push((await request.json()) as Json);
+      return HttpResponse.json([]);
+    }),
     http.post('/api/pricing/quote', async ({ request }) => {
       const body = (await request.json()) as QuoteReq;
       quotes.push(body);
@@ -222,5 +236,27 @@ describe('Nová rezervácia – ponuka ceny, pacient a poisťovňa', () => {
 
     expect(await screen.findByText('Vyberte poisťovňu.')).toBeInTheDocument();
     expect(cardPosts).toHaveLength(0);
+  });
+
+  it('vybraný balík hosťa vstúpi do ponuky a po založení karty sa uloží hosťovi s jeho ID', async () => {
+    mockServer();
+    renderForm();
+    await addNewGuest('Anna', 'Ukážková', '1960-01-01');
+    await addNewGuest('Boris', 'Ukážkový', '1962-02-02');
+    await fillStay();
+
+    await userEvent.click(screen.getByTestId('new-add-package'));
+    await userEvent.selectOptions(await screen.findByLabelText('Balík'), '7');
+    await userEvent.selectOptions(screen.getByLabelText('Hosť'), screen.getByRole('option', { name: 'Boris Ukážkový' }));
+    expect(screen.getByLabelText('Od')).toHaveValue('2026-12-20');
+    expect(screen.getByLabelText('Do')).toHaveValue('2026-12-27');
+    await userEvent.click(screen.getByRole('button', { name: 'Uložiť balík' }));
+
+    expect(await screen.findByTestId('new-package')).toHaveTextContent('Základný pobyt · Boris Ukážkový');
+    await waitFor(() => expect(quotes.at(-1)?.packages).toEqual([{ guestIndex: 1, packageId: 7, dateFrom: '2026-12-20', dateTo: '2026-12-27' }]));
+
+    await userEvent.click(screen.getByTestId('save-card'));
+    await screen.findByTestId('detail-stub');
+    expect(packagePuts).toEqual([{ packages: [{ guestId: 102, packageId: 7, dateFrom: '2026-12-20', dateTo: '2026-12-27' }] }]);
   });
 });

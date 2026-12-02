@@ -9,3 +9,6 @@ export const fmtDay = (iso: string | undefined): string => {
   const [, m, d] = iso.split('-');
   return `${Number(d)}. ${Number(m)}.`;
 };
+
+/** Obdobie ako „20. 12. – 27. 12.“. */
+export const periodOf = (l: { dateFrom?: string; dateTo?: string }): string => `${fmtDay(l.dateFrom)} – ${fmtDay(l.dateTo)}`;

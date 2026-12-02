@@ -9,6 +9,8 @@ export type GuestCoverage = components['schemas']['CoverageView'];
 export type CoverageCommand = components['schemas']['CoverageCommand'];
 export type QuoteBody = components['schemas']['QuoteCommand'];
 export type CardPackage = components['schemas']['ReservationPackageView'];
+export type CatalogPackage = components['schemas']['CatalogPackageView'];
+export type QuotePackage = components['schemas']['QuotePackage'];
 
 /** Aktívne poisťovne z číselníka platiteľov. */
 export const loadInsurers = async () =>
@@ -62,3 +64,6 @@ export const replaceCardPackages = async (reservationId: number, packages: CardP
 /** Ponuka ceny pred založením karty (`POST /api/pricing/quote`, `PRICE_VIEW`); nič sa neukladá. */
 export const quotePrice = async (body: QuoteBody): Promise<PriceView> =>
   (await apiCall('post', '/api/pricing/quote', { body })).data;
+
+/** Katalóg aktívnych balíkov bez cien (`PRICE_VIEW` alebo `PRICE_EDIT`); admin zoznam `/api/packages` sa tu nepoužíva. */
+export const loadCatalogPackages = async (): Promise<CatalogPackage[]> => (await apiCall('get', '/api/catalog/packages')).data;
