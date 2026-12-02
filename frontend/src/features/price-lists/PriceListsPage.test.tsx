@@ -136,6 +136,57 @@ describe('PriceListsPage', () => {
     expect(await screen.findByTestId('price-notice')).toHaveTextContent('Cenník „Cenník 2027“ je aktívny.');
   });
 
+  it('nový riadok bez ceny sa neuloží a ukáže chybu; po doplnení ceny sa uloží', async () => {
+    mock();
+    let stored = [...RATES] as unknown[];
+    server.use(
+      http.get('/api/price-lists/:id/rates', () => HttpResponse.json(stored)),
+      http.put('/api/price-lists/:id/rates', async ({ request }) => {
+        const body = (await request.json()) as { items: unknown[] };
+        putBodies.rates = body;
+        stored = body.items.map((it, i) => ({ ...(it as object), id: 200 + i }));
+        return HttpResponse.json(stored);
+      }),
+    );
+    renderWithProviders(<PriceListsPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Otvoriť Cenník 2027' }));
+    await userEvent.click(await screen.findByRole('button', { name: /Pridať kategóriu/ }));
+    await userEvent.selectOptions(screen.getByLabelText('Kategória 2'), '5');
+    await userEvent.selectOptions(screen.getByLabelText('Balík 2'), '3');
+    const grid = within(screen.getByTestId('rates-grid'));
+    await userEvent.click(grid.getByRole('button', { name: 'Uložiť' }));
+    expect(await grid.findByTestId('rates-row-error')).toHaveTextContent('Vyplňte kategóriu a cenu');
+    expect(putBodies.rates).toBeUndefined();
+    expect(grid.queryByTestId('rates-saved')).toBeNull();
+    await userEvent.type(screen.getByLabelText('Cena – Štandard / Polpenzia – Leto'), '80');
+    await userEvent.click(grid.getByRole('button', { name: 'Uložiť' }));
+    expect(await grid.findByTestId('rates-saved')).toBeInTheDocument();
+    expect(grid.queryByTestId('rates-row-error')).toBeNull();
+    expect(await grid.findAllByTestId('rates-row')).toHaveLength(2);
+  });
+
+  it('riadok bez kategórie ukáže chybu a „Uložené“ sa nezobrazí', async () => {
+    mock();
+    renderWithProviders(<PriceListsPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Otvoriť Cenník 2027' }));
+    await userEvent.click(await screen.findByRole('button', { name: /Pridať kategóriu/ }));
+    await userEvent.type(screen.getByLabelText('Cena – ? – Leto'), '80');
+    const grid = within(screen.getByTestId('rates-grid'));
+    await userEvent.click(grid.getByRole('button', { name: 'Uložiť' }));
+    expect(await grid.findByTestId('rates-row-error')).toBeInTheDocument();
+    expect(grid.queryByTestId('rates-saved')).toBeNull();
+    expect(putBodies.rates).toBeUndefined();
+  });
+
+  it('cenník bez sezón nedovolí pridať riadok', async () => {
+    mock();
+    server.use(http.get('/api/price-lists/:id/seasons', () => HttpResponse.json([])));
+    renderWithProviders(<PriceListsPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Otvoriť Cenník 2027' }));
+    expect(await screen.findByRole('button', { name: /Pridať kategóriu/ })).toBeDisabled();
+    expect(screen.getByTestId('rates-grid')).toHaveTextContent('Najprv zadajte sezóny');
+  });
+
   it('úprava sadzby v koncepte pošle celý zoznam sadzieb', async () => {
     mock();
     renderWithProviders(<PriceListsPage />);

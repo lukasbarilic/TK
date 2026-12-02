@@ -68,3 +68,8 @@ export function fromGrid(rows: GridRow[]): RateCmd[] {
     ),
   );
 }
+
+/** Riadok je úplný, ak má kategóriu a vyplnenú cenu aspoň v jednej sezóne; inak by sa pri uložení potichu zahodil. */
+export function isRowComplete(row: GridRow): boolean {
+  return row.roomCategoryId !== null && Object.values(row.cells).some((cell) => cell.amount !== '');
+}
