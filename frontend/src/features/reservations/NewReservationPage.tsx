@@ -8,11 +8,13 @@ import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { errorText } from '../../shared/api/errorText';
 import { ApiError } from '../../shared/api/errors';
-import { loadInsurers, quotePrice, saveCoverage, type QuoteBody } from '../../shared/api/pricing';
+import { loadCardPackages, loadInsurers, quotePrice, replaceCardPackages, saveCoverage, type QuoteBody } from '../../shared/api/pricing';
 import type { components } from '../../shared/api/schema';
 import { markEventHandled, useConnection, WriteAction } from '../../shared/offline';
 import { readOrigin, type NavState } from '../../shared/navigation/origin';
 import { hasPermissionCode } from '../../shared/offline/scope';
+import type { PackageDraft } from '../../shared/pricing/packageModel';
+import { useCatalogPackages } from '../../shared/pricing/useCatalogPackages';
 import { addDays } from '../../shared/time';
 import { ConfirmWarningsDialog } from '../../shared/ui/ConfirmWarningsDialog';
 import { PageHeader } from '../../shared/ui/PageHeader';
@@ -25,6 +27,7 @@ import {
   searchClients,
   type CreateCardBody,
 } from './newReservationApi';
+import { NewReservationPackages } from './NewReservationPackages';
 import { NewReservationQuote } from './NewReservationQuote';
 import { isAdultAt, nightsBetween, reservationFormSchema, type ReservationForm } from './newReservationSchema';
 
@@ -154,6 +157,15 @@ export function NewReservationPage({ me }: { me: Me | null | undefined }) {
   }, [coverageOn, coverageEdited, v.arrivalDate, v.departureDate, setValue]);
 
   const guestOrder = (x: ReservationForm) => [x.primaryIndex, ...x.guests.map((_, i) => i).filter((i) => i !== x.primaryIndex)];
+  // Balíky vybrané pri novej karte; hosť = kľúč riadka formulára (`fields[i].id`), '' = celá karta.
+  const catalog = useCatalogPackages(canCoverage);
+  const [pkgDrafts, setPkgDrafts] = useState<PackageDraft[]>([]);
+  const guestKeys = guests.fields.map((f) => f.id);
+  const pkgRows = pkgDrafts.filter((r) => r.guestKey === '' || guestKeys.includes(r.guestKey));
+  const guestOptions = guests.fields.map((f, i) => ({
+    value: f.id,
+    label: `${v.guests[i]?.firstName ?? ''} ${v.guests[i]?.lastName ?? ''}`.trim() || `${t('price.guestUnknown')} ${i + 1}`,
+  }));
   const adultOk = v.guests.length > 0 && v.guests.some((g) => isAdultAt(g.birthDate, v.arrivalDate));
   const receptionId = prefill?.receptionId ?? me?.defaultReceptionId;
   const coverageReady = !coverageOn || (!!v.insurerId && nightsBetween(v.coverageFrom, v.coverageTo) > 0);
@@ -172,6 +184,14 @@ export function NewReservationPage({ me }: { me: Me | null | undefined }) {
           })),
           earlyCheckIn: v.earlyCheckIn,
           lateCheckOut: v.lateCheckOut,
+          packages: canCoverage && pkgRows.length > 0
+            ? pkgRows.map((r) => ({
+                guestIndex: r.guestKey === '' ? undefined : guestOrder(v).indexOf(guestKeys.indexOf(r.guestKey)),
+                packageId: r.packageId,
+                dateFrom: r.dateFrom,
+                dateTo: r.dateTo,
+              }))
+            : undefined,
         }
       : undefined;
   // Ponuka sa pýta až po krátkej pauze v písaní; kľúčom je serializované telo (stabilná identita).
@@ -237,6 +257,20 @@ export function NewReservationPage({ me }: { me: Me | null | undefined }) {
           dateFrom: x.coverageFrom,
           dateTo: x.coverageTo,
         }).catch(() => undefined);
+      }
+      if (canCoverage && pkgRows.length > 0) {
+        // Karta už existuje; ak uloženie balíkov zlyhá, recepcia ich doplní na detaile karty. PUT nahrádza celý zoznam,
+        // preto sa k balíkom, ktoré server na karte už má, pridajú vybrané.
+        const order = guestOrder(x);
+        const added = pkgRows.map((r) => ({
+          guestId: r.guestKey === '' ? undefined : created.guestIds[order.indexOf(guestKeys.indexOf(r.guestKey))],
+          packageId: r.packageId,
+          dateFrom: r.dateFrom,
+          dateTo: r.dateTo,
+        }));
+        await loadCardPackages(created.reservationId)
+          .then((existing) => replaceCardPackages(created.reservationId, [...existing, ...added]))
+          .catch(() => undefined);
       }
       return created;
     },
@@ -387,6 +421,16 @@ export function NewReservationPage({ me }: { me: Me | null | undefined }) {
                   <TextInput type="date" label={t('newReservation.coverage.to')} {...register('coverageTo', { onChange: () => setCoverageEdited(true) })} error={err(errors.coverageTo?.message)} />
                 </Group>
               </Stack>
+            )}
+
+            {canCoverage && (
+              <NewReservationPackages
+                rows={pkgRows}
+                onChange={setPkgDrafts}
+                guests={guestOptions}
+                term={{ from: ISO_DAY.test(v.arrivalDate) ? v.arrivalDate : undefined, to: ISO_DAY.test(v.departureDate) ? v.departureDate : undefined }}
+                catalog={catalog}
+              />
             )}
 
             {canAssign && (

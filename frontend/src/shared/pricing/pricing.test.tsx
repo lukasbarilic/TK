@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import type { PriceView } from '../api/pricing';
@@ -113,6 +113,118 @@ describe('PriceSection', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Odobrať' }));
     await waitFor(() => expect(bodies).toHaveLength(2));
     expect((bodies[1] as { packages: { packageId: number }[] }).packages.map((p) => p.packageId)).toEqual([8]);
+  });
+});
+
+const catalog = [
+  { id: 7, code: 'BAL-ZAK', name: 'Základný pobyt', kind: 'STANDARD', minNights: 3, maxNights: 21 },
+  { id: 8, code: 'BAL-HRA', name: 'Hradený pobyt Ukážka', kind: 'COVERED', minNights: 7 },
+  { id: 9, code: 'BAL-DOP', name: 'Výhradné užívanie izby', kind: 'ADDON', addonType: 'EXCLUSIVE_USE' },
+];
+
+describe('PriceSection – balíky karty', () => {
+  const stored = [
+    { id: 10, guestId: 1, packageId: 7, dateFrom: '2026-12-20', dateTo: '2026-12-27', source: 'MANUAL' },
+    { id: 11, packageId: 99, dateFrom: '2026-12-21', dateTo: '2026-12-23', source: 'AUTO' },
+  ];
+  let puts: { packages: { guestId?: number; packageId: number; dateFrom: string; dateTo: string }[] }[];
+  let current: typeof stored;
+
+  const setup = () => {
+    puts = [];
+    current = [...stored];
+    mockPrice(price);
+    server.use(
+      http.get('/api/catalog/packages', () => HttpResponse.json(catalog)),
+      http.get('/api/reservations/912/packages', () => HttpResponse.json(current)),
+      http.put('/api/reservations/912/packages', async ({ request }) => {
+        const body = (await request.json()) as (typeof puts)[number];
+        puts.push(body);
+        current = body.packages.map((p, i) => ({ id: 20 + i, ...p, source: 'MANUAL' }) as (typeof stored)[number]);
+        return HttpResponse.json(current);
+      }),
+    );
+    renderWithProviders(<PriceSection reservationId={912} guests={guests} canView canEdit dateFrom="2026-12-20" dateTo="2026-12-27" />);
+  };
+
+  it('ukáže názov z katalógu, hosťa alebo celú kartu, obdobie a zdroj; neaktívny balík ako „balík č. {id}“', async () => {
+    setup();
+    const manual = await screen.findByTestId('card-package');
+    await waitFor(() => expect(manual).toHaveTextContent('Základný pobyt'));
+    expect(manual).toHaveTextContent('Ukážková Anna');
+    expect(manual).toHaveTextContent('20. 12. – 27. 12.');
+    expect(manual).toHaveTextContent('ručný');
+    const auto = screen.getByTestId('suggested-package');
+    expect(auto).toHaveTextContent('balík č. 99');
+    expect(auto).toHaveTextContent('Celá karta');
+    expect(auto).toHaveTextContent('navrhnutý');
+  });
+
+  it('pridá balík z katalógu hosťovi s obdobím a pošle aj nezmenené balíky', async () => {
+    setup();
+    await userEvent.click(await screen.findByTestId('add-package'));
+    const select = await screen.findByLabelText('Balík');
+    expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['Vyberte balík…', 'Základný pobyt', 'Hradený pobyt Ukážka', 'Výhradné užívanie izby']);
+    await userEvent.selectOptions(select, '8');
+    expect(screen.getByTestId('package-length')).toHaveTextContent('najmenej 7, najviac – nocí');
+    await userEvent.selectOptions(screen.getByLabelText('Hosť'), '2');
+    expect(screen.getByLabelText('Od')).toHaveValue('2026-12-20');
+    expect(screen.getByLabelText('Do')).toHaveValue('2026-12-27');
+    await userEvent.click(screen.getByRole('button', { name: 'Uložiť balík' }));
+    await waitFor(() => expect(puts).toHaveLength(1));
+    expect(puts[0].packages).toEqual([
+      { guestId: 1, packageId: 7, dateFrom: '2026-12-20', dateTo: '2026-12-27' },
+      { packageId: 99, dateFrom: '2026-12-21', dateTo: '2026-12-23' },
+      { guestId: 2, packageId: 8, dateFrom: '2026-12-20', dateTo: '2026-12-27' },
+    ]);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('nedovolí obdobie mimo termínu karty', async () => {
+    setup();
+    await userEvent.click(await screen.findByTestId('add-package'));
+    await userEvent.selectOptions(await screen.findByLabelText('Balík'), '7');
+    fireEvent.change(screen.getByLabelText('Do'), { target: { value: '2026-12-30' } });
+    expect(screen.getByRole('button', { name: 'Uložiť balík' })).toBeDisabled();
+    expect(screen.getByText(/Obdobie musí byť v termíne karty/)).toBeInTheDocument();
+  });
+
+  it('zmení ručný balík a nahradí ho v zozname', async () => {
+    setup();
+    await userEvent.click(await screen.findByRole('button', { name: 'Upraviť: Základný pobyt' }));
+    await userEvent.selectOptions(await screen.findByLabelText('Balík'), '9');
+    fireEvent.change(screen.getByLabelText('Do'), { target: { value: '2026-12-25' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Uložiť balík' }));
+    await waitFor(() => expect(puts).toHaveLength(1));
+    expect(puts[0].packages).toEqual([
+      { guestId: 1, packageId: 9, dateFrom: '2026-12-20', dateTo: '2026-12-25' },
+      { packageId: 99, dateFrom: '2026-12-21', dateTo: '2026-12-23' },
+    ]);
+  });
+
+  it('odobratie ručného balíka z dialógu pošle zoznam bez neho', async () => {
+    setup();
+    await userEvent.click(await screen.findByRole('button', { name: 'Upraviť: Základný pobyt' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Odobrať balík' }));
+    await waitFor(() => expect(puts).toHaveLength(1));
+    expect(puts[0].packages.map((p) => p.packageId)).toEqual([99]);
+  });
+
+  it('chyby API ukáže po slovensky (obdobie mimo karty, krátky pobyt, konflikt verzií)', async () => {
+    setup();
+    const failures = [
+      { status: 400, body: { status: 400, code: 'VALIDATION_FAILED', detail: 'Obdobie balíka musí byť v termíne karty a jeho začiatok pred koncom.' }, text: /Obdobie balíka musí byť v termíne karty/ },
+      { status: 422, body: { status: 422, code: 'PACKAGE_TOO_SHORT', detail: 'x' }, text: 'Pobyt je kratší, než vyžaduje vybraný balík.' },
+      { status: 409, body: { status: 409, code: 'CONFLICT', detail: 'x' }, text: /medzitým zmenil iný používateľ/ },
+    ];
+    await userEvent.click(await screen.findByTestId('add-package'));
+    await userEvent.selectOptions(await screen.findByLabelText('Balík'), '7');
+    for (const f of failures) {
+      server.use(http.put('/api/reservations/912/packages', () => HttpResponse.json(f.body, { status: f.status })));
+      await userEvent.click(screen.getByRole('button', { name: 'Uložiť balík' }));
+      expect(await screen.findByText(f.text)).toBeInTheDocument();
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Uložiť balík' })).not.toHaveAttribute('data-loading'));
+    }
   });
 });
 
