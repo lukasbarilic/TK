@@ -731,7 +731,7 @@
   },
   "priceAdmin": {
     "title": "Cenotvorba",
-    "offline": "Správa cenníkov funguje len online. Vráťte sa, keď bude spojenie obnovené.",
+    "offline": "Správa cenníkov funguje len online. Zápis je vypnutý, rozpracované údaje ostávajú zachované do obnovenia spojenia.",
     "tabs": {
       "lists": "Cenníky",
       "packages": "Balíky",
