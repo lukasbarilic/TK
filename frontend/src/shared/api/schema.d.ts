@@ -879,6 +879,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/catalog/room-categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateRoomCategory"];
+        trace?: never;
+    };
+    "/api/catalog/base-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["baseCategories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/catalog/room-categories": {
         parameters: {
             query?: never;
@@ -888,7 +920,7 @@ export interface paths {
         };
         get: operations["roomCategories"];
         put?: never;
-        post?: never;
+        post: operations["createRoomCategory"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2226,6 +2258,30 @@ export interface components {
             active?: boolean;
             beds?: components["schemas"]["BedView"][];
         };
+        CreateRoomCategoryCommand: {
+            /** Format: int64 */
+            centreId: number;
+            /** Format: int64 */
+            baseCategoryId: number;
+            code: string;
+            name: string;
+            /** Format: int32 */
+            bedCount: number;
+        };
+        PatchRoomCategoryCommand: {
+            code?: string;
+            name?: string;
+            /** Format: int32 */
+            bedCount?: number;
+            active?: boolean;
+            /** Format: int64 */
+            version?: number;
+        };
+        BaseCategoryView: {
+            /** Format: int64 */
+            id?: number;
+            name?: string;
+        };
         RoomCategoryView: {
             /** Format: int64 */
             id?: number;
@@ -2238,6 +2294,8 @@ export interface components {
             /** Format: int32 */
             bedCount?: number;
             active?: boolean;
+            /** Format: int64 */
+            version?: number;
         };
         ReceptionView: {
             /** Format: int64 */
@@ -3580,6 +3638,78 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["RoomView"];
+                };
+            };
+        };
+    };
+    createRoomCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRoomCategoryCommand"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RoomCategoryView"];
+                };
+            };
+        };
+    };
+    updateRoomCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatchRoomCategoryCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RoomCategoryView"];
+                };
+            };
+        };
+    };
+    baseCategories: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-None-Match"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BaseCategoryView"][];
                 };
             };
         };

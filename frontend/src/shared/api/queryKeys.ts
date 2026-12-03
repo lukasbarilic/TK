@@ -21,6 +21,7 @@ export const queryKeys = {
   pricingCoverage: (payerId: number) => ['pricing', 'coverage', payerId] as const,
   pricingAgeGroups: ['pricing', 'age-groups'] as const,
   pricingCategories: ['pricing', 'room-categories'] as const,
+  pricingBaseCategories: ['pricing', 'base-categories'] as const,
   pricingPayers: ['pricing', 'payers'] as const,
   preference: (key: string) => ['preference', key] as const,
 };

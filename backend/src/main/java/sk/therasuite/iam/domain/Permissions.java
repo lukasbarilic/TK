@@ -7,6 +7,8 @@ public final class Permissions {
   public static final String PRICE_EDIT = "PRICE_EDIT";
   public static final String PRICE_OVERRIDE = "PRICE_OVERRIDE";
   public static final String PRICE_LIST_EDIT = "PRICE_LIST_EDIT";
+  public static final String ROOM_CATEGORY_EDIT = "ROOM_CATEGORY_EDIT";
+  public static final String CATALOG_EDIT = "CATALOG_EDIT";
   public static final String PLAN_VIEW = "PLAN_VIEW";
   public static final String STAY_CREATE = "STAY_CREATE";
   public static final String STAY_BACKDATE = "STAY_BACKDATE";
