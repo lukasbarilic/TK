@@ -6,6 +6,8 @@ import { ProblemAlert } from './ProblemAlert';
 export interface Option {
   value: string;
   label: string;
+  /** Zobrazí sa (napr. neaktívna kategória v existujúcej sadzbe), ale nedá sa vybrať. */
+  disabled?: boolean;
 }
 
 export interface Field {

@@ -8,6 +8,7 @@ import java.util.stream.Collectors;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import sk.therasuite.catalog.application.CatalogViews.BaseCategoryView;
 import sk.therasuite.catalog.application.CatalogViews.BedView;
 import sk.therasuite.catalog.application.CatalogViews.BuildingView;
 import sk.therasuite.catalog.application.CatalogViews.CentreView;
@@ -17,6 +18,7 @@ import sk.therasuite.catalog.application.CatalogViews.RoomCategoryView;
 import sk.therasuite.catalog.application.CatalogViews.RoomView;
 import sk.therasuite.catalog.domain.BedType;
 import sk.therasuite.catalog.domain.PayerType;
+import sk.therasuite.catalog.infrastructure.BaseCategoryRepository;
 import sk.therasuite.catalog.infrastructure.Bed;
 import sk.therasuite.catalog.infrastructure.BedRepository;
 import sk.therasuite.catalog.infrastructure.BuildingRepository;
@@ -40,6 +42,7 @@ public class CatalogService {
   private final BedRepository beds;
   private final RoomCategoryRepository roomCategories;
   private final PayerRepository payers;
+  private final BaseCategoryRepository baseCategories;
 
   public CatalogService(
       CentreRepository centres,
@@ -48,7 +51,9 @@ public class CatalogService {
       RoomRepository rooms,
       BedRepository beds,
       RoomCategoryRepository roomCategories,
-      PayerRepository payers) {
+      PayerRepository payers,
+      BaseCategoryRepository baseCategories) {
+    this.baseCategories = baseCategories;
     this.centres = centres;
     this.receptions = receptions;
     this.buildings = buildings;
@@ -96,15 +101,14 @@ public class CatalogService {
   public List<RoomCategoryView> roomCategories() {
     return roomCategories.findAll().stream()
         .sorted(Comparator.comparing(c -> c.getId()))
-        .map(c ->
-            new RoomCategoryView(
-                c.getId(),
-                c.getCentreId(),
-                c.getBaseCategoryId(),
-                c.getCode(),
-                c.getName(),
-                c.getBedCount(),
-                c.isActive()))
+        .map(CatalogViewMapper::view)
+        .toList();
+  }
+
+  @Cacheable(cacheNames = CacheConfig.CATALOG, key = "'baseCategories'")
+  public List<BaseCategoryView> baseCategories() {
+    return baseCategories.findByActiveTrueOrderByIdAsc().stream()
+        .map(c -> new BaseCategoryView(c.getId(), c.getName()))
         .toList();
   }
 

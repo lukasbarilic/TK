@@ -187,7 +187,7 @@ class PermissionCheckerIntegrationTest {
 
   @Test
   void seedMatchesDesign() {
-    assertThat(jdbc.queryForObject("select count(*) from permission", Integer.class)).isEqualTo(31);
+    assertThat(jdbc.queryForObject("select count(*) from permission", Integer.class)).isEqualTo(32);
     assertThat(
             jdbc.queryForList(
                 "select code from role where system_role order by code", String.class))

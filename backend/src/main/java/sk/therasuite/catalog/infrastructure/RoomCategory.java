@@ -15,6 +15,25 @@ public class RoomCategory extends BaseEntity {
   private int bedCount;
   private boolean active;
 
+  protected RoomCategory() {}
+
+  public RoomCategory(
+      Long centreId, Long baseCategoryId, String code, String name, int bedCount) {
+    this.centreId = centreId;
+    this.baseCategoryId = baseCategoryId;
+    this.code = code;
+    this.name = name;
+    this.bedCount = bedCount;
+    this.active = true;
+  }
+
+  public void apply(String code, String name, int bedCount, boolean active) {
+    this.code = code;
+    this.name = name;
+    this.bedCount = bedCount;
+    this.active = active;
+  }
+
   public Long getCentreId() {
     return centreId;
   }

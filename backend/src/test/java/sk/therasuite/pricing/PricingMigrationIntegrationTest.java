@@ -164,7 +164,7 @@ class PricingMigrationIntegrationTest {
             "select rp.permission_code from role_permission rp join role r on r.id = rp.role_id"
                 + " where r.code = 'SALES' order by 1",
             String.class);
-    assertThat(permissions).containsExactly("PRICE_LIST_EDIT", "PRICE_VIEW");
+    assertThat(permissions).containsExactly("PRICE_LIST_EDIT", "PRICE_VIEW", "ROOM_CATEGORY_EDIT");
     assertThat(permissions)
         .doesNotContain("RESERVATION_VIEW", "RESERVATION_EDIT", "CLIENT_VIEW", "PLAN_VIEW")
         .noneMatch(code -> code.startsWith("GUEST_LOCATION"));

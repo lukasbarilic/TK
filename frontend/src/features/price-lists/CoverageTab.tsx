@@ -61,7 +61,7 @@ function CoverageEditor({ payerId }: { payerId: number }) {
         onChange={d.setRows}
         newRow={() => ({
           packageId: Number(ref.packageOptions[0]?.value),
-          roomCategoryId: Number(ref.categoryOptions[0]?.value),
+          roomCategoryId: Number(ref.activeCategoryOptions[0]?.value),
           validFrom: '',
           amountPerNight: 0,
         })}

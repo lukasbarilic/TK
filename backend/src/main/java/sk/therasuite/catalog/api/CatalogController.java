@@ -3,19 +3,29 @@ package sk.therasuite.catalog.api;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import sk.therasuite.catalog.application.CatalogService;
+import sk.therasuite.catalog.application.CatalogViews.BaseCategoryView;
 import sk.therasuite.catalog.application.CatalogViews.BuildingView;
 import sk.therasuite.catalog.application.CatalogViews.CentreView;
 import sk.therasuite.catalog.application.CatalogViews.PayerView;
 import sk.therasuite.catalog.application.CatalogViews.ReceptionView;
 import sk.therasuite.catalog.application.CatalogViews.RoomCategoryView;
 import sk.therasuite.catalog.application.CatalogViews.RoomView;
+import sk.therasuite.catalog.application.RoomCategoryAdminService;
+import sk.therasuite.catalog.application.RoomCategoryAdminService.CreateRoomCategoryCommand;
+import sk.therasuite.catalog.application.RoomCategoryAdminService.PatchRoomCategoryCommand;
 import sk.therasuite.iam.application.PermissionChecker;
 import sk.therasuite.iam.domain.Permissions;
 import sk.therasuite.shared.api.ConditionalGet;
@@ -27,8 +37,11 @@ public class CatalogController {
 
   private final CatalogService service;
   private final PermissionChecker permissions;
+  private final RoomCategoryAdminService admin;
 
-  public CatalogController(CatalogService service, PermissionChecker permissions) {
+  public CatalogController(
+      CatalogService service, PermissionChecker permissions, RoomCategoryAdminService admin) {
+    this.admin = admin;
     this.service = service;
     this.permissions = permissions;
   }
@@ -76,8 +89,30 @@ public class CatalogController {
   @GetMapping("/room-categories")
   public ResponseEntity<List<RoomCategoryView>> roomCategories(
       @RequestHeader(value = "If-None-Match", required = false) String ifNoneMatch) {
-    requirePlanOrPriceView();
+    if (!permissions.hasAny(Permissions.ROOM_CATEGORY_EDIT)) {
+      requirePlanOrPriceView();
+    }
     return conditional(ifNoneMatch, service.roomCategories());
+  }
+
+  @PostMapping("/room-categories")
+  @ResponseStatus(HttpStatus.CREATED)
+  public RoomCategoryView createRoomCategory(@Valid @RequestBody CreateRoomCategoryCommand body) {
+    return admin.create(body);
+  }
+
+  @PatchMapping("/room-categories/{id}")
+  public RoomCategoryView updateRoomCategory(
+      @PathVariable long id, @Valid @RequestBody PatchRoomCategoryCommand body) {
+    return admin.update(id, body);
+  }
+
+  /** Aktívne základné kategórie pre výber pri zakladaní kategórie izieb. */
+  @GetMapping("/base-categories")
+  public ResponseEntity<List<BaseCategoryView>> baseCategories(
+      @RequestHeader(value = "If-None-Match", required = false) String ifNoneMatch) {
+    admin.requireEdit();
+    return conditional(ifNoneMatch, service.baseCategories());
   }
 
   @GetMapping("/payers")

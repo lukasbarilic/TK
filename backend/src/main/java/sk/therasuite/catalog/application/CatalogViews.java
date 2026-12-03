@@ -30,7 +30,10 @@ public final class CatalogViews {
       String code,
       String name,
       int bedCount,
-      boolean active) {}
+      boolean active,
+      long version) {}
+
+  public record BaseCategoryView(Long id, String name) {}
 
   public record PayerView(Long id, String code, String name, PayerType type, boolean active) {}
 

@@ -1091,6 +1091,7 @@ erDiagram
 | `PRICE_OVERRIDE` | Ručná zľava, odomknutie ceny, preceňovanie podľa aktuálneho cenníka | max. % zľavy | cenotvorba | REC (10 %), MGR (100 %) |
 | `PRICE_LIST_EDIT` | Cenníky, sezóny, sadzby, balíky, úhrady platiteľov, vekové skupiny | – | cenotvorba | ADMIN, SALES |
 | `CATALOG_EDIT` | Číselníky izieb, lôžok, kategórií | – | – | ADMIN |
+| `ROOM_CATEGORY_EDIT` | Správa kategórií izieb (zakladanie, úprava, deaktivácia; `POST`/`PATCH /api/catalog/room-categories`, `GET /api/catalog/base-categories`); endpointy berú aj `CATALOG_EDIT` | – | catalog | ADMIN, SALES |
 | `USER_ADMIN` | Správa používateľov a rolí | – | – | ADMIN |
 | `SETTINGS_EDIT` | Systémové nastavenia | – | – | ADMIN |
 | `AUDIT_VIEW` | Čítanie auditu | – | – | AUDITOR, ADMIN |

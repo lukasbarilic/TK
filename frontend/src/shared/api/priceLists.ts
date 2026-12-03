@@ -24,6 +24,10 @@ export type PayerCoverage = S['PayerCoverageView'];
 export type PayerCoverageCmd = S['PayerCoverageCommand'];
 export type AgeGroup = S['AgeGroupView'];
 export type AgeGroupCmd = S['AgeGroupCommand'];
+export type RoomCategory = S['RoomCategoryView'];
+export type RoomCategoryCreate = S['CreateRoomCategoryCommand'];
+export type RoomCategoryPatch = S['PatchRoomCategoryCommand'];
+export type BaseCategory = S['BaseCategoryView'];
 
 // Správa cenníkov, balíkov, úhrad a vekových skupín (`PRICE_LIST_EDIT`, HLD-cenotvorba kap. 8).
 export const listPriceLists = async (): Promise<PriceList[]> => (await apiCall('get', '/api/price-lists')).data;
@@ -80,7 +84,14 @@ export const listAgeGroups = async (): Promise<AgeGroup[]> => (await apiCall('ge
 export const putAgeGroups = async (items: AgeGroupCmd[]): Promise<AgeGroup[]> =>
   (await apiCall('put', '/api/age-groups', { body: { items } })).data;
 
-export const listRoomCategories = async () =>
-  (await apiCall('get', '/api/catalog/room-categories')).data.filter((c) => c.active !== false);
+/** Všetky kategórie izieb vrátane neaktívnych; výber pre nové sadzby filtruje volajúci (`useReferenceData`). */
+export const listRoomCategories = async (): Promise<RoomCategory[]> =>
+  (await apiCall('get', '/api/catalog/room-categories')).data;
+export const createRoomCategory = async (body: RoomCategoryCreate): Promise<RoomCategory> =>
+  (await apiCall('post', '/api/catalog/room-categories', { body })).data;
+export const patchRoomCategory = async (id: number, body: RoomCategoryPatch): Promise<RoomCategory> =>
+  (await apiCall('patch', '/api/catalog/room-categories/{id}', { path: { id }, body })).data;
+export const listBaseCategories = async (): Promise<BaseCategory[]> =>
+  (await apiCall('get', '/api/catalog/base-categories')).data;
 export const listPayers = async () =>
   (await apiCall('get', '/api/catalog/payers')).data.filter((p) => p.active !== false);
