@@ -3,6 +3,8 @@ name: '🔎 Gemini Review'
 on:
   pull_request:
     types: ['opened', 'synchronize', 'reopened', 'ready_for_review']
+  issue_comment:
+    types: ['created']
   workflow_call:
     inputs:
       additional_context:
@@ -10,16 +12,23 @@ on:
         description: 'Any additional context from the request'
         required: false
 
-concurrency:
-  group: '${{ github.workflow }}-review-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.issue.number }}'
-  cancel-in-progress: true
-
 defaults:
   run:
     shell: 'bash'
 
 jobs:
   review:
+    # Pri komentári beží len na PR, len pre príkaz /gemini-review a len pre ľudí s write prístupom.
+    if: |-
+      ${{ github.event_name != 'issue_comment' || (
+        github.event.issue.pull_request &&
+        startsWith(github.event.comment.body, '/gemini-review') &&
+        contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)
+      ) }}
+    # Concurrency je na úrovni jobu, aby bežný komentár (preskočený job) nezrušil prebiehajúce review.
+    concurrency:
+      group: '${{ github.workflow }}-review-${{ github.event.pull_request.number || github.event.issue.number }}'
+      cancel-in-progress: true
     runs-on: 'ubuntu-latest'
     timeout-minutes: 7
     permissions:
@@ -85,7 +94,7 @@ jobs:
           use_vertex_ai: '${{ vars.GOOGLE_GENAI_USE_VERTEXAI }}'
           upload_artifacts: '${{ vars.UPLOAD_ARTIFACTS }}'
           workflow_name: 'gemini-review'
-          github_pr_number: '${{ github.event.pull_request.number }}'
+          github_pr_number: '${{ github.event.pull_request.number || github.event.issue.number }}'
           settings: |-
             {
               "model": {
