@@ -456,7 +456,7 @@ Nový report **Revenue manažment** v module `report` pre rolu Obchodné oddelen
 
 - [x] **Dynamická cena podľa obsadenosti**: áno, cena karty závisí od obsadenosti hotela (rozhodnutie 16. 12. 2026, kap. 10.4).
 - [x] Obsadenosť hotela sa počíta za celé stredisko (rozhodnutie 16. 12. 2026); stredisko určí kategória pre cenu, aj pri ponuke bez lôžka.
-- [ ] Má sa krok obsadenosti počítať aj osobitne za kategóriu izby (napr. apartmány vypredané skôr než zvyšok strediska)?
+- [x] Krok obsadenosti sa nepočíta osobitne za kategóriu izby, len za celé stredisko (rozhodnutie 16. 12. 2026).
 - [ ] Majú pravidlá MinLOS a dňa nástupu platiť aj pre recepciu, alebo len pre online predaj (2. generácia)?
 - [ ] Kde vzniknú náklady pre maržu (náklad procedúry, stravy, ubytovania na noc)? Zadá ich obchodné oddelenie ručne?
 - [ ] Majú sa výhody priameho predaja (parkovanie, skorý príchod) účtovať ako 0 € položka, alebo len ako poznámka?
