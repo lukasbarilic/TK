@@ -362,7 +362,7 @@ Kapitoly 1–9 počítajú cenu jednej karty. Táto kapitola k nim pridáva nás
 Balíky z kap. 4 (`package`, `package_item`) pokrývajú obsah aj cenu produktových línií (napr. „Wellness & Relax“ 2 noci, polpenzia, 1× masáž, termálny kúpeľ). Doplní sa:
 
 - **Produktová línia** `package.product_line` (napr. `WELLNESS`, `SENIOR`, `MEDICAL`, `DETOX`) na zoskupenie v ponuke a reportoch.
-- **Dni nástupu** `package.arrival_weekdays` (zoznam dní ISO 1–7, NULL = ľubovoľný deň), napr. „Wellness & Relax“ len piatok, „Seniorský oddych“ len nedeľa alebo pondelok. Karta s iným dňom príchodu sa s balíkom nezaloží (chyba `ARRIVAL_DAY_NOT_ALLOWED`); vedúca recepcie to môže potvrdiť s oprávnením `PRICE_OVERRIDE` a dôvodom.
+- **Dni nástupu** `package.arrival_weekdays` (zoznam dní ISO 1–7, NULL = ľubovoľný deň), napr. „Wellness & Relax“ len piatok, „Seniorský oddych“ len nedeľa alebo pondelok. Recepciu deň nástupu neobmedzuje (kap. 10.2).
 - **Náklad služby** `package_item.cost_amount` (netto, za jednotku) a **náklad ubytovania** `price_rate.cost_amount` NULL. Z nich sa počíta **marža balíka** = (cena bez DPH − náklady − provízia kanála) / cena bez DPH. Marža je len informácia pre obchodné oddelenie (správa cenníkov a report, kap. 10.6); cenu pre hosťa neovplyvní a recepcia ju nevidí. Náklady zadáva ručne obchodné oddelenie a sú **nepovinné**: ak nie sú zadané, do výpočtu nevstupujú (nepredpokladá sa náklad 0 €) a marža balíka sa zobrazí ako „neurčená“ (rozhodnutie 16. 12. 2026).
 
 Príklad: balík 229,00 € s DPH, bez DPH napr. 205,00 €, náklady 72,60 € → marža pri priamom predaji 64,6 %; pri predaji cez portál s províziou 15 % je to (205,00 − 72,60 − 30,75) / 205,00 = 49,6 %.
@@ -380,7 +380,7 @@ Výpočet ceny naďalej číta **absolútne sadzby** sezóny (`price_rate`), tak
 
 Akcia **„Vygenerovať sadzby z koeficientu“** v správe cenníkov (len cenník v stave `DRAFT`) vypočíta sadzby sezóny = sadzba bázy × koeficient, zaokrúhlené podľa nastavenia `pricing.rateRounding` (napr. na celé eurá). Vygenerované sadzby sa uložia ako bežné riadky a dajú sa ručne upraviť; zmena koeficientu ich prepíše len po potvrdení. Ceny za pobyt (`PER_STAY`) sa negenerujú, balíky majú cenu stanovenú zámerne.
 
-**Kontrola MinLOS a dňa nástupu** prebehne pri ponuke a založení karty podľa sezóny noci príchodu (chyby `STAY_TOO_SHORT`, `ARRIVAL_DAY_NOT_ALLOWED`). Platí len pre karty platené klientom; pacient s krytím poisťovne sa neobmedzuje. Prekročiť ju smie vedúca recepcie (`PRICE_OVERRIDE`, s dôvodom), napr. pri vyplnení medzery v obsadení.
+**MinLOS a dni nástupu pre recepciu neplatia** (rozhodnutie 16. 12. 2026): karta sa pri recepcii založí s ľubovoľnou dĺžkou a dňom príchodu, bez chyby aj bez upozornenia. Pravidlá sa v 1. generácii len evidujú v cenníku a uplatnia sa pri online predaji (2. generácia, HLD-ubytovanie kap. 5.9) podľa sezóny noci príchodu, len pre karty platené klientom. Minimálna dĺžka balíka s cenou za pobyt (`PACKAGE_TOO_SHORT`, kap. 5) sa tým nemení.
 
 ### 10.3 Kanály predaja, provízie a ochrana marže
 
@@ -449,7 +449,7 @@ Nový report **Revenue manažment** v module `report` pre rolu Obchodné oddelen
 - Správa kanálov, pravidiel, kontingentov, krokov obsadenosti, katalógu služieb a koeficientov: `PRICE_LIST_EDIT` (Obchodné oddelenie, administrátor). Endpointy `GET/POST/PATCH /sales-channels`, `/sales-channels/{id}/rules`, `/allotments`, `GET/PUT /price-lists/{id}/occupancy-steps`, `/services`, `POST /price-lists/{id}/seasons/{seasonId}/generate-rates`.
 - Doplnkový predaj na karte: `GET/POST/DELETE /reservations/{id}/services`, oprávnenie `PRICE_EDIT` (recepcia).
 - Report: `GET /reports/revenue?from&to&centreId`, nové oprávnenie `REVENUE_REPORT_VIEW` (Obchodné oddelenie, vedúca recepcie). Marža a náklady sú viditeľné len s týmto oprávnením alebo `PRICE_LIST_EDIT`.
-- `POST /pricing/quote` a `/reservations/{id}/price/preview` dostanú vstup `salesChannelId` a vo výsledku upozornenia `STAY_TOO_SHORT`, `ARRIVAL_DAY_NOT_ALLOWED`, `CHANNEL_CLOSED`. Ide o rozšírenie verejného API, nie zmenu existujúcich polí.
+- `POST /pricing/quote` a `/reservations/{id}/price/preview` dostanú vstup `salesChannelId` a vo výsledku upozornenie `CHANNEL_CLOSED`. Ide o rozšírenie verejného API, nie zmenu existujúcich polí.
 - Všetky zmeny schémy sú nové migrácie; existujúce sa nemenia.
 
 ### 10.8 Otázky na zákazníka (v4)
@@ -457,7 +457,7 @@ Nový report **Revenue manažment** v module `report` pre rolu Obchodné oddelen
 - [x] **Dynamická cena podľa obsadenosti**: áno, cena karty závisí od obsadenosti hotela (rozhodnutie 16. 12. 2026, kap. 10.4).
 - [x] Obsadenosť hotela sa počíta za celé stredisko (rozhodnutie 16. 12. 2026); stredisko určí kategória pre cenu, aj pri ponuke bez lôžka.
 - [x] Krok obsadenosti sa nepočíta osobitne za kategóriu izby, len za celé stredisko (rozhodnutie 16. 12. 2026).
-- [ ] Majú pravidlá MinLOS a dňa nástupu platiť aj pre recepciu, alebo len pre online predaj (2. generácia)?
+- [x] MinLOS a dni nástupu pre recepciu neplatia, len pre online predaj v 2. generácii (rozhodnutie 16. 12. 2026, kap. 10.2).
 - [x] Náklady pre maržu zadáva ručne obchodné oddelenie; nezadané do výpočtu nevstupujú (rozhodnutie 16. 12. 2026, kap. 10.1).
 - [ ] Majú sa výhody priameho predaja (parkovanie, skorý príchod) účtovať ako 0 € položka, alebo len ako poznámka?
 - [ ] Darčekové poukazy: predávajú sa v TheraSuite, alebo v pokladni / fakturácii?
@@ -469,11 +469,11 @@ Nový report **Revenue manažment** v module `report` pre rolu Obchodné oddelen
 | --- | --- | --- |
 | C9 | Kanály predaja: `sales_channel`, `reservation.sales_channel_id`, navýšenie ceny kanála, riadok `COMMISSION`, zľavy obmedzené na kanál | Cena a provízia podľa kanála |
 | C10 | Pravidlá kanála a kontingenty: stop-sale, len sezóna, len balík, uvoľnenie kontingentu; upozornenie `CHANNEL_CLOSED` | Ochrana marže |
-| C11 | Sezóny: koeficient a generovanie sadzieb, MinLOS a dni nástupu (sezóna aj balík), chyby `STAY_TOO_SHORT`, `ARRIVAL_DAY_NOT_ALLOWED` | Rýchlejšia tvorba cenníka, obmedzenia pobytu |
+| C11 | Sezóny: koeficient a generovanie sadzieb, evidencia MinLOS a dní nástupu (sezóna aj balík) pre online predaj | Rýchlejšia tvorba cenníka |
 | C12 | Marža: náklady na službách a sadzbách, výpočet marže balíka v správe cenníkov | Obchodné oddelenie vidí maržu |
 | C13 | Doplnkový predaj: `service_catalog`, `reservation_service`, časová zľava, jednorazový promo kód pri odchode | Upsell na karte |
 | C14 | Dynamická cena podľa obsadenosti hotela (kap. 10.4) | BAR s garanciou ceny |
 | C15 | Report Revenue manažment (KPI kap. 10.6) | Ukazovatele pre obchodné oddelenie |
-| F-C4 | Frontend: kanál na karte a v ponuke, upozornenia MinLOS / deň nástupu / stop-sale | Recepcia zadá kanál |
+| F-C4 | Frontend: kanál na karte a v ponuke, upozornenie stop-sale | Recepcia zadá kanál |
 | F-C5 | Frontend: správa kanálov, kontingentov, koeficientov a katalógu služieb; marža v mriežke sadzieb | Údržba bez vývojára |
 | F-C6 | Frontend: doplnkový predaj na karte a report KPI | Upsell a prehľad tržieb |
