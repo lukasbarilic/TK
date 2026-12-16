@@ -392,7 +392,7 @@ Nová tabuľka **`sales_channel`** a stĺpec **`reservation.sales_channel_id`** 
 | `sales_channel_rule` | `sales_channel_id`, `rule` `STOP_SALE \| SEASON_ONLY \| PACKAGE_ONLY`, `price_season_id` NULL, `package_id` NULL, `occupancy_above_percent` NULL, `date_from` NULL, `date_to` NULL | Kedy kanál nesmie predávať: stop-sale nad obsadenosť (napr. OTA pri > 70 %), predaj len v určitých sezónach (zľavové portály len mimosezóna) alebo len vybrané balíky |
 | `sales_channel_allotment` | `sales_channel_id`, `room_category_id`, `date_from`, `date_to`, `beds`, `release_days` | Zazmluvnená kapacita cestovnej kancelárie; voľné lôžka kontingentu sa uvoľnia `release_days` (napr. 14) dní pred nocou. Kontingent je evidencia pre ponuku a report, lôžka v pláne neblokuje |
 
-**Cena podľa kanála.** Sadzba z kap. 5, krok 5 sa vynásobí `1 + price_adjust_percent / 100` a zaokrúhli na riadku. Provízia nie je súčasť ceny pre hosťa: kalkulácia ju uloží ako informačný riadok `kind = COMMISSION` (nezapočíta sa do `total`, platí ju kúpeľ kanálu) a ide do marže a reportov. **Garancia najnižšej ceny** pri priamom predaji teda znamená, že priamy kanál má `price_adjust_percent = 0` a ostatné kanály nesmú mať záporné navýšenie; správa cenníkov to kontroluje. Výhody priameho predaja (parkovanie, skorý príchod zadarmo) sú bežné balíky alebo zľavy s cieľom obmedzeným na kanál (`price_discount.sales_channel_id` NULL = všetky kanály).
+**Cena podľa kanála.** Sadzba z kap. 5, krok 5 sa vynásobí `1 + price_adjust_percent / 100` a zaokrúhli na riadku. Provízia nie je súčasť ceny pre hosťa: kalkulácia ju uloží ako informačný riadok `kind = COMMISSION` (nezapočíta sa do `total`, platí ju kúpeľ kanálu) a ide do marže a reportov. **Garancia najnižšej ceny** pri priamom predaji teda znamená, že priamy kanál má `price_adjust_percent = 0` a ostatné kanály nesmú mať záporné navýšenie; správa cenníkov to kontroluje. Zľavy obmedzené na kanál určuje `price_discount.sales_channel_id` (NULL = všetky kanály). **Výhody kanála** (pri priamom predaji napr. parkovanie, skorý príchod) sa na karte účtujú ako **položka za 0 €** (rozhodnutie 16. 12. 2026): tabuľka `sales_channel_benefit` (`sales_channel_id`, `service_code` alebo `surcharge_type`, `unit` `PER_STAY | PER_NIGHT`) určí, čo kanál dáva; kalkulácia pridá riadok `kind = BENEFIT` s bežnou cenou služby v `unit_amount`, sumou 0,00 € a zdrojom „výhoda kanála“. Recepcia tak vidí, na čo má hosť nárok, a report ukáže hodnotu poskytnutých výhod. Príplatok, ktorý výhoda pokrýva (napr. `EARLY_CHECK_IN`), sa potom neúčtuje.
 
 **Stop-sale a pravidlá kanála** sa vyhodnotia pri ponuke a založení karty. Porušenie dá upozornenie `CHANNEL_CLOSED`, ktoré vedúca recepcie môže potvrdiť; recepciu neblokuje, lebo v 1. generácii zadáva rezervácie z kanála ručne a izba už bola predaná. V 2. generácii sa tie isté pravidlá posielajú do online systému.
 
@@ -459,7 +459,7 @@ Nový report **Revenue manažment** v module `report` pre rolu Obchodné oddelen
 - [x] Krok obsadenosti sa nepočíta osobitne za kategóriu izby, len za celé stredisko (rozhodnutie 16. 12. 2026).
 - [x] MinLOS a dni nástupu pre recepciu neplatia, len pre online predaj v 2. generácii (rozhodnutie 16. 12. 2026, kap. 10.2).
 - [x] Náklady pre maržu zadáva ručne obchodné oddelenie; nezadané do výpočtu nevstupujú (rozhodnutie 16. 12. 2026, kap. 10.1).
-- [ ] Majú sa výhody priameho predaja (parkovanie, skorý príchod) účtovať ako 0 € položka, alebo len ako poznámka?
+- [x] Výhody priameho predaja sa účtujú na karte ako položka za 0 € (rozhodnutie 16. 12. 2026, kap. 10.3).
 - [x] Darčekové poukazy sa predávajú aj uplatňujú v pokladni, nie v TheraSuite (rozhodnutie 16. 12. 2026).
 - [x] Vedľajšia sezóna má koeficient 1,00 a je báza; údaj „1 %“ v stratégii je chyba (rozhodnutie 16. 12. 2026).
 
@@ -467,7 +467,7 @@ Nový report **Revenue manažment** v module `report` pre rolu Obchodné oddelen
 
 | # | Tiket | Výsledok |
 | --- | --- | --- |
-| C9 | Kanály predaja: `sales_channel`, `reservation.sales_channel_id`, navýšenie ceny kanála, riadok `COMMISSION`, zľavy obmedzené na kanál | Cena a provízia podľa kanála |
+| C9 | Kanály predaja: `sales_channel`, `reservation.sales_channel_id`, navýšenie ceny kanála, riadok `COMMISSION`, zľavy obmedzené na kanál, výhody kanála ako položky za 0 € | Cena a provízia podľa kanála |
 | C10 | Pravidlá kanála a kontingenty: stop-sale, len sezóna, len balík, uvoľnenie kontingentu; upozornenie `CHANNEL_CLOSED` | Ochrana marže |
 | C11 | Sezóny: koeficient a generovanie sadzieb, evidencia MinLOS a dní nástupu (sezóna aj balík) pre online predaj | Rýchlejšia tvorba cenníka |
 | C12 | Marža: náklady na službách a sadzbách, výpočet marže balíka v správe cenníkov | Obchodné oddelenie vidí maržu |
