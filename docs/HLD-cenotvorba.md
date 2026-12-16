@@ -363,7 +363,7 @@ Balíky z kap. 4 (`package`, `package_item`) pokrývajú obsah aj cenu produktov
 
 - **Produktová línia** `package.product_line` (napr. `WELLNESS`, `SENIOR`, `MEDICAL`, `DETOX`) na zoskupenie v ponuke a reportoch.
 - **Dni nástupu** `package.arrival_weekdays` (zoznam dní ISO 1–7, NULL = ľubovoľný deň), napr. „Wellness & Relax“ len piatok, „Seniorský oddych“ len nedeľa alebo pondelok. Karta s iným dňom príchodu sa s balíkom nezaloží (chyba `ARRIVAL_DAY_NOT_ALLOWED`); vedúca recepcie to môže potvrdiť s oprávnením `PRICE_OVERRIDE` a dôvodom.
-- **Náklad služby** `package_item.cost_amount` (netto, za jednotku) a **náklad ubytovania** `price_rate.cost_amount` NULL. Z nich sa počíta **marža balíka** = (cena bez DPH − náklady − provízia kanála) / cena bez DPH. Marža je len informácia pre obchodné oddelenie (správa cenníkov a report, kap. 10.6); cenu pre hosťa neovplyvní a recepcia ju nevidí.
+- **Náklad služby** `package_item.cost_amount` (netto, za jednotku) a **náklad ubytovania** `price_rate.cost_amount` NULL. Z nich sa počíta **marža balíka** = (cena bez DPH − náklady − provízia kanála) / cena bez DPH. Marža je len informácia pre obchodné oddelenie (správa cenníkov a report, kap. 10.6); cenu pre hosťa neovplyvní a recepcia ju nevidí. Náklady zadáva ručne obchodné oddelenie a sú **nepovinné**: ak nie sú zadané, do výpočtu nevstupujú (nepredpokladá sa náklad 0 €) a marža balíka sa zobrazí ako „neurčená“ (rozhodnutie 16. 12. 2026).
 
 Príklad: balík 229,00 € s DPH, bez DPH napr. 205,00 €, náklady 72,60 € → marža pri priamom predaji 64,6 %; pri predaji cez portál s províziou 15 % je to (205,00 − 72,60 − 30,75) / 205,00 = 49,6 %.
 
@@ -458,7 +458,7 @@ Nový report **Revenue manažment** v module `report` pre rolu Obchodné oddelen
 - [x] Obsadenosť hotela sa počíta za celé stredisko (rozhodnutie 16. 12. 2026); stredisko určí kategória pre cenu, aj pri ponuke bez lôžka.
 - [x] Krok obsadenosti sa nepočíta osobitne za kategóriu izby, len za celé stredisko (rozhodnutie 16. 12. 2026).
 - [ ] Majú pravidlá MinLOS a dňa nástupu platiť aj pre recepciu, alebo len pre online predaj (2. generácia)?
-- [ ] Kde vzniknú náklady pre maržu (náklad procedúry, stravy, ubytovania na noc)? Zadá ich obchodné oddelenie ručne?
+- [x] Náklady pre maržu zadáva ručne obchodné oddelenie; nezadané do výpočtu nevstupujú (rozhodnutie 16. 12. 2026, kap. 10.1).
 - [ ] Majú sa výhody priameho predaja (parkovanie, skorý príchod) účtovať ako 0 € položka, alebo len ako poznámka?
 - [ ] Darčekové poukazy: predávajú sa v TheraSuite, alebo v pokladni / fakturácii?
 - [ ] V stratégii je pri vedľajšej sezóne údaj „1 %“ popri koeficiente 1,00; predpokladám, že ide o chybu a platí koeficient 1,00 (báza).
