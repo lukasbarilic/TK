@@ -401,7 +401,8 @@ Nová tabuľka **`sales_channel`** a stĺpec **`reservation.sales_channel_id`** 
 **Rozhodnutie zákazníka zo 16. 12. 2026: cena karty závisí od obsadenosti hotela.** Mení sa tým rozhodnutie z 26. 11. 2026 „cena karty nikdy nezávisí od iných kariet“ (kap. 3). Garancia ceny (kap. 7) ostáva: obsadenosť ovplyvní cenu len v okamihu ocenenia noci, potom je noc zamrznutá. Dynamická cena sa dá pre inštaláciu vypnúť nastavením `pricing.dynamic.enabled` (predvolene zapnutá) alebo tým, že cenník nemá žiadne kroky obsadenosti.
 
 - Tabuľka `occupancy_price_step`: `price_list_id`, `occupancy_above_percent`, `price_adjust_percent`, `sales_channel_type` NULL; napr. obsadenosť > 70 % → +15 %, > 85 % → +25 %. Uplatní sa najvyšší dosiahnutý krok.
-- **Obsadenosť hotela** = obsadené lôžka budovy (hotela, `building`) v danú noc / lôžka v predaji (bez blokovaných), tak ako ju ukazuje plán ubytovania (HLD-ubytovanie kap. 5.1). Počíta sa **v okamihu oceňovania** noci, teda pri ponuke, založení karty alebo pri predĺžení.
+- **Obsadenosť hotela** = obsadené lôžka **strediska** (`centre`, všetky jeho budovy) v danú noc / lôžka v predaji (bez blokovaných), tak ako ju ukazuje plán ubytovania (HLD-ubytovanie kap. 5.1). Počíta sa **v okamihu oceňovania** noci, teda pri ponuke, založení karty alebo pri predĺžení.
+- Stredisko sa určí z kategórie pre cenu (`room_category.centre_id`), takže je známe aj pri ponuke a pri karte bez pridelenia lôžka (rezervovaná kategória).
 - Výsledok sa uloží na riadok (`occupancy_step_percent`) a ďalej sa už nemení: ocenená noc sa neprepočíta, ani keď obsadenosť klesne alebo stúpne. Zmena na inej karte tak cenu existujúcej karty nezmení, iba cenu **nových** ponúk.
 - Krok sa uplatní len na riadky `ACCOMMODATION` a `PACKAGE` platené klientom; nie na hradený balík, príplatky ani doplnkové balíky. Poradie: sadzba → úprava osoby → kanál → krok obsadenosti → zľava.
 
@@ -454,8 +455,8 @@ Nový report **Revenue manažment** v module `report` pre rolu Obchodné oddelen
 ### 10.8 Otázky na zákazníka (v4)
 
 - [x] **Dynamická cena podľa obsadenosti**: áno, cena karty závisí od obsadenosti hotela (rozhodnutie 16. 12. 2026, kap. 10.4).
-- [ ] Obsadenosť hotela = obsadenosť budovy (napr. Hotel Ozón), alebo celého strediska? Návrh počíta s budovou. Má sa krok obsadenosti počítať aj osobitne za kategóriu izby?
-- [ ] Ponuka pred pridelením lôžka nevie, v ktorom hoteli hosť bude: má sa použiť hotel rezervovanej kategórie, alebo najvyššia obsadenosť z hotelov, kde kategória je?
+- [x] Obsadenosť hotela sa počíta za celé stredisko (rozhodnutie 16. 12. 2026); stredisko určí kategória pre cenu, aj pri ponuke bez lôžka.
+- [ ] Má sa krok obsadenosti počítať aj osobitne za kategóriu izby (napr. apartmány vypredané skôr než zvyšok strediska)?
 - [ ] Majú pravidlá MinLOS a dňa nástupu platiť aj pre recepciu, alebo len pre online predaj (2. generácia)?
 - [ ] Kde vzniknú náklady pre maržu (náklad procedúry, stravy, ubytovania na noc)? Zadá ich obchodné oddelenie ručne?
 - [ ] Majú sa výhody priameho predaja (parkovanie, skorý príchod) účtovať ako 0 € položka, alebo len ako poznámka?
