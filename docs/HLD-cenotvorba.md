@@ -13,7 +13,7 @@
 - Náklady a marža balíkov, produktové línie.
 - Doplnkový predaj služieb a tovaru na kartu, časová zľava (happy hours), promo kód na ďalší pobyt.
 - Report KPI (TRevPAR, capture rate balneo, direct booking ratio, ALOS).
-- Dynamická cena podľa obsadenosti (BAR) je navrhnutá, ale **vypnutá**, kým zákazník nezmení rozhodnutie „cena karty nezávisí od iných kariet“ (kap. 10.4).
+- Dynamická cena podľa obsadenosti hotela (BAR), rozhodnutie zákazníka zo 16. 12. 2026: cena karty závisí od obsadenosti hotela; tým sa mení rozhodnutie z 26. 11. „cena karty nezávisí od iných kariet“ (kap. 3, 10.4).
 
 **Zmeny v3 oproti v2** (odpovede zákazníka z 26. 11. 2026):
 
@@ -94,7 +94,7 @@ Cena za **noc** patrí dňu príchodu na lôžko, rovnako ako noc v pláne ubyto
 
 ## 3. Faktory ceny
 
-Cenu určujú len údaje karty, jej pobytov a cenníkov. **Cena karty nikdy nezávisí od iných kariet**: ani od toho, kto ešte býva v tej istej izbe, ani od voľných lôžok. Zmena na jednej karte preto nemôže potichu zmeniť cenu inej (rozhodnutie 26. 11. 2026). Návrh dynamickej ceny podľa obsadenosti (kap. 10.4) toto rozhodnutie mení a čaká na zákazníka. Faktory sa čítajú z údajov, ktoré už karta a pobyty majú, okrem balíkov, krytia, promo kódu a cenníkových dát.
+Cenu určujú len údaje karty, jej pobytov a cenníkov. **Cena karty nikdy nezávisí od iných kariet**: ani od toho, kto ešte býva v tej istej izbe, ani od voľných lôžok. Zmena na jednej karte preto nemôže potichu zmeniť cenu inej (rozhodnutie 26. 11. 2026). **Výnimka od 16. 12. 2026**: cena karty závisí od obsadenosti hotela (dynamická cena, kap. 10.4). Obsadenosť sa však zachytí v okamihu ocenenia noci a ďalej sa nemení, takže zmena na inej karte ani potom nezmení cenu už ocenenej karty. Faktory sa čítajú z údajov, ktoré už karta a pobyty majú, okrem balíkov, krytia, promo kódu a cenníkových dát.
 
 | Faktor | Odkiaľ sa vezme | Ako ovplyvní cenu |
 | --- | --- | --- |
@@ -398,12 +398,10 @@ Nová tabuľka **`sales_channel`** a stĺpec **`reservation.sales_channel_id`** 
 
 ### 10.4 Dynamická cena podľa obsadenosti (BAR)
 
-> **Rozpor s rozhodnutím z 26. 11. 2026** („cena karty nikdy nezávisí od iných kariet“, kap. 3). Kým zákazník rozhodnutie nezmení, je dynamická cena **vypnutá** (`pricing.dynamic.enabled = false`) a zvyšok návrhu platí bez nej.
-
-Návrh tak, aby platila garancia ceny (kap. 7) a zmena na jednej karte nikdy nezmenila cenu inej:
+**Rozhodnutie zákazníka zo 16. 12. 2026: cena karty závisí od obsadenosti hotela.** Mení sa tým rozhodnutie z 26. 11. 2026 „cena karty nikdy nezávisí od iných kariet“ (kap. 3). Garancia ceny (kap. 7) ostáva: obsadenosť ovplyvní cenu len v okamihu ocenenia noci, potom je noc zamrznutá. Dynamická cena sa dá pre inštaláciu vypnúť nastavením `pricing.dynamic.enabled` (predvolene zapnutá) alebo tým, že cenník nemá žiadne kroky obsadenosti.
 
 - Tabuľka `occupancy_price_step`: `price_list_id`, `occupancy_above_percent`, `price_adjust_percent`, `sales_channel_type` NULL; napr. obsadenosť > 70 % → +15 %, > 85 % → +25 %. Uplatní sa najvyšší dosiahnutý krok.
-- **Obsadenosť** = obsadené lôžka strediska v danú noc / lôžka v predaji (bez blokovaných), tak ako ju ukazuje plán ubytovania (HLD-ubytovanie kap. 5.1). Počíta sa **v okamihu oceňovania** noci, teda pri ponuke, založení karty alebo pri predĺžení.
+- **Obsadenosť hotela** = obsadené lôžka budovy (hotela, `building`) v danú noc / lôžka v predaji (bez blokovaných), tak ako ju ukazuje plán ubytovania (HLD-ubytovanie kap. 5.1). Počíta sa **v okamihu oceňovania** noci, teda pri ponuke, založení karty alebo pri predĺžení.
 - Výsledok sa uloží na riadok (`occupancy_step_percent`) a ďalej sa už nemení: ocenená noc sa neprepočíta, ani keď obsadenosť klesne alebo stúpne. Zmena na inej karte tak cenu existujúcej karty nezmení, iba cenu **nových** ponúk.
 - Krok sa uplatní len na riadky `ACCOMMODATION` a `PACKAGE` platené klientom; nie na hradený balík, príplatky ani doplnkové balíky. Poradie: sadzba → úprava osoby → kanál → krok obsadenosti → zľava.
 
@@ -455,8 +453,9 @@ Nový report **Revenue manažment** v module `report` pre rolu Obchodné oddelen
 
 ### 10.8 Otázky na zákazníka (v4)
 
-- [ ] **Dynamická cena podľa obsadenosti**: zrušiť rozhodnutie „cena nezávisí od iných kariet“ v podobe z kap. 10.4 (obsadenosť sa zamrzne v okamihu ponuky), alebo dynamickú cenu nezavádzať?
-- [ ] Počíta sa obsadenosť pre krok BAR a stop-sale za stredisko, za celú organizáciu, alebo za kategóriu izby?
+- [x] **Dynamická cena podľa obsadenosti**: áno, cena karty závisí od obsadenosti hotela (rozhodnutie 16. 12. 2026, kap. 10.4).
+- [ ] Obsadenosť hotela = obsadenosť budovy (napr. Hotel Ozón), alebo celého strediska? Návrh počíta s budovou. Má sa krok obsadenosti počítať aj osobitne za kategóriu izby?
+- [ ] Ponuka pred pridelením lôžka nevie, v ktorom hoteli hosť bude: má sa použiť hotel rezervovanej kategórie, alebo najvyššia obsadenosť z hotelov, kde kategória je?
 - [ ] Majú pravidlá MinLOS a dňa nástupu platiť aj pre recepciu, alebo len pre online predaj (2. generácia)?
 - [ ] Kde vzniknú náklady pre maržu (náklad procedúry, stravy, ubytovania na noc)? Zadá ich obchodné oddelenie ručne?
 - [ ] Majú sa výhody priameho predaja (parkovanie, skorý príchod) účtovať ako 0 € položka, alebo len ako poznámka?
@@ -472,7 +471,7 @@ Nový report **Revenue manažment** v module `report` pre rolu Obchodné oddelen
 | C11 | Sezóny: koeficient a generovanie sadzieb, MinLOS a dni nástupu (sezóna aj balík), chyby `STAY_TOO_SHORT`, `ARRIVAL_DAY_NOT_ALLOWED` | Rýchlejšia tvorba cenníka, obmedzenia pobytu |
 | C12 | Marža: náklady na službách a sadzbách, výpočet marže balíka v správe cenníkov | Obchodné oddelenie vidí maržu |
 | C13 | Doplnkový predaj: `service_catalog`, `reservation_service`, časová zľava, jednorazový promo kód pri odchode | Upsell na karte |
-| C14 | Dynamická cena podľa obsadenosti (len po rozhodnutí zákazníka, kap. 10.8) | BAR s garanciou ceny |
+| C14 | Dynamická cena podľa obsadenosti hotela (kap. 10.4) | BAR s garanciou ceny |
 | C15 | Report Revenue manažment (KPI kap. 10.6) | Ukazovatele pre obchodné oddelenie |
 | F-C4 | Frontend: kanál na karte a v ponuke, upozornenia MinLOS / deň nástupu / stop-sale | Recepcia zadá kanál |
 | F-C5 | Frontend: správa kanálov, kontingentov, koeficientov a katalógu služieb; marža v mriežke sadzieb | Údržba bez vývojára |
