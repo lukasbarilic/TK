@@ -461,7 +461,7 @@ Nový report **Revenue manažment** v module `report` pre rolu Obchodné oddelen
 - [x] Náklady pre maržu zadáva ručne obchodné oddelenie; nezadané do výpočtu nevstupujú (rozhodnutie 16. 12. 2026, kap. 10.1).
 - [ ] Majú sa výhody priameho predaja (parkovanie, skorý príchod) účtovať ako 0 € položka, alebo len ako poznámka?
 - [ ] Darčekové poukazy: predávajú sa v TheraSuite, alebo v pokladni / fakturácii?
-- [ ] V stratégii je pri vedľajšej sezóne údaj „1 %“ popri koeficiente 1,00; predpokladám, že ide o chybu a platí koeficient 1,00 (báza).
+- [x] Vedľajšia sezóna má koeficient 1,00 a je báza; údaj „1 %“ v stratégii je chyba (rozhodnutie 16. 12. 2026).
 
 ### 10.9 Návrh tiketov (v4)
 
