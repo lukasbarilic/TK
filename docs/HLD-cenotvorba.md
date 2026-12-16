@@ -11,7 +11,7 @@
 - Kanály predaja (priamy, OTA, cestovné kancelárie, zľavové portály) s províziou, navýšením ceny, stop-sale a kontingentmi.
 - Sezónne koeficienty na generovanie sadzieb, minimálna dĺžka pobytu (MinLOS) a dni nástupu pre sezónu aj balík.
 - Náklady a marža balíkov, produktové línie.
-- Doplnkový predaj služieb a tovaru na kartu, časová zľava (happy hours), promo kód na ďalší pobyt.
+- Doplnkový predaj služieb a tovaru na kartu, časová zľava (happy hours), promo kód na ďalší pobyt; darčekové poukazy rieši pokladňa.
 - Report KPI (TRevPAR, capture rate balneo, direct booking ratio, ALOS).
 - Dynamická cena podľa obsadenosti hotela (BAR), rozhodnutie zákazníka zo 16. 12. 2026: cena karty závisí od obsadenosti hotela; tým sa mení rozhodnutie z 26. 11. „cena karty nezávisí od iných kariet“ (kap. 3, 10.4).
 
@@ -415,7 +415,7 @@ Lievik zo stratégie má štyri fázy. Systém ich podporí takto:
 | Pred príchodom (e-mail, SMS) | upgrade izby (+15 € / noc), včasná rezervácia procedúr | Upgrade = doplnkový balík `UPGRADE` (kap. 6). Rozosielanie e-mailov a SMS je mimo rozsahu (systém beží v internej sieti); recepcia ponuku pridá na kartu |
 | Check-in (recepcia) | neskorý odchod v nedeľu, uvítací balíček | Príplatok `LATE_CHECK_OUT` (môže mať platnosť podľa dňa v týždni), uvítací balíček = položka doplnkového predaja |
 | Počas pobytu (balneo, gastro) | happy hours 14:00–17:00 −20 % na masáže pondelok až štvrtok, párové procedúry | Doplnkový predaj služieb s časovou zľavou (nižšie) |
-| Pri odchode | kozmetika, darčekové poukazy, zľava na ďalší pobyt | Doplnkový predaj tovaru; zľava na ďalší pobyt = jednorazový promo kód; poukazy ako platidlo rieši fakturácia |
+| Pri odchode | kozmetika, darčekové poukazy, zľava na ďalší pobyt | Doplnkový predaj tovaru; zľava na ďalší pobyt = jednorazový promo kód; darčekové poukazy predáva a uplatňuje pokladňa, mimo TheraSuite |
 
 **Doplnkový predaj na kartu** (nové):
 
@@ -460,7 +460,7 @@ Nový report **Revenue manažment** v module `report` pre rolu Obchodné oddelen
 - [x] MinLOS a dni nástupu pre recepciu neplatia, len pre online predaj v 2. generácii (rozhodnutie 16. 12. 2026, kap. 10.2).
 - [x] Náklady pre maržu zadáva ručne obchodné oddelenie; nezadané do výpočtu nevstupujú (rozhodnutie 16. 12. 2026, kap. 10.1).
 - [ ] Majú sa výhody priameho predaja (parkovanie, skorý príchod) účtovať ako 0 € položka, alebo len ako poznámka?
-- [ ] Darčekové poukazy: predávajú sa v TheraSuite, alebo v pokladni / fakturácii?
+- [x] Darčekové poukazy sa predávajú aj uplatňujú v pokladni, nie v TheraSuite (rozhodnutie 16. 12. 2026).
 - [x] Vedľajšia sezóna má koeficient 1,00 a je báza; údaj „1 %“ v stratégii je chyba (rozhodnutie 16. 12. 2026).
 
 ### 10.9 Návrh tiketov (v4)
